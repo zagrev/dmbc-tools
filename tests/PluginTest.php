@@ -176,6 +176,7 @@ final class PluginTest extends DmbcUnitTestBase {
 				'posts_per_page' => -1,
 				'orderby'        => 'date',
 				'dmbc-recursive' => true,
+				'nopaging'       => true,
 				'fields'         => 'ids',
 			),
 			$GLOBALS['dmbc_test_state']['last_get_posts_args']
@@ -206,12 +207,50 @@ final class PluginTest extends DmbcUnitTestBase {
 				'pagename'       => 'events',
 				'dmbc-recursive' => true,
 				'posts_per_page' => -1,
+				'nopaging'       => true,
 				'fields'         => 'ids',
 			),
 			$GLOBALS['dmbc_test_state']['last_get_posts_args']
 		);
 		$this->assertSame( array(), $query->get( 'post__not_in', array() ) );
 		$this->assertEmpty( $query->get( 'dmbc-recursive' ) );
+	}
+
+	public function test_exclude_restricted_events_lookup_disables_inherited_pagination(): void {
+		$GLOBALS['dmbc_test_state']['is_admin'] = false;
+		$GLOBALS['dmbc_test_state']['posts'] = array( 101, 102 );
+		$this->set_post_meta(
+			102,
+			'um_content_restriction',
+			array(
+				'_um_custom_access_settings' => true,
+				'_um_accessible'             => 1,
+			)
+		);
+		$GLOBALS['dmbc_test_state']['logged_in'] = false;
+		$query = $this->create_events_query(
+			true,
+			true,
+			false,
+			array(
+				'post_type'      => 'tribe_events',
+				'posts_per_page' => 10,
+				'nopaging'       => false,
+				'paged'          => 3,
+				'offset'         => 20,
+			)
+		);
+
+		Plugin::instance()->dmbc_exclude_restricted_events_from_list( $query );
+
+		$args = $GLOBALS['dmbc_test_state']['last_get_posts_args'];
+		$this->assertSame( -1, $args['posts_per_page'] );
+		$this->assertTrue( $args['nopaging'] );
+		$this->assertFalse( $query->get( 'nopaging' ) );
+		$this->assertSame( 10, $query->get( 'posts_per_page' ) );
+		$this->assertSame( 3, $query->get( 'paged' ) );
+		$this->assertSame( 20, $query->get( 'offset' ) );
+		$this->assertSame( array( 102 ), $query->get( 'post__not_in' ) );
 	}
 
 	/**

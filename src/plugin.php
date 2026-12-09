@@ -1543,6 +1543,7 @@ final class Plugin {
 
 		$args                   = $query->query_vars;
 		$args['posts_per_page'] = -1; // Get all to compile an ID list.
+		$args['nopaging']       = true;
 		$args['fields']         = 'ids';
 
 		$all_post_ids = \get_posts( $args );
