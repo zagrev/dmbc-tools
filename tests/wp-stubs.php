@@ -31,6 +31,9 @@ $GLOBALS['dmbc_test_state'] = array(
 	'submenu_pages'             => array(),
 	'wp_verify_nonce_result'    => true,
 	'flush_rewrite_rules_calls' => 0,
+	'rewrite_tags'              => array(),
+	'rewrite_rules'             => array(),
+	'query_vars'                => array(),
 	'rest_routes'               => array(),
 	'current_post_type'         => 'post',
 	'is_singular'               => false,
@@ -1101,6 +1104,24 @@ if ( ! function_exists( 'get_role' ) ) {
 			return null;
 		}
 		return new Dmbc_Test_Wp_Role( $role_name );
+	}
+}
+
+if ( ! function_exists( 'get_query_var' ) ) {
+	function get_query_var( string $name, $default_value = '' ) {
+		return $GLOBALS['dmbc_test_state']['query_vars'][ $name ] ?? $default_value;
+	}
+}
+
+if ( ! function_exists( 'add_rewrite_tag' ) ) {
+	function add_rewrite_tag( string $tag, string $regex, string $query = '' ): void {
+		$GLOBALS['dmbc_test_state']['rewrite_tags'][ $tag ] = compact( 'regex', 'query' );
+	}
+}
+
+if ( ! function_exists( 'add_rewrite_rule' ) ) {
+	function add_rewrite_rule( string $regex, $query, string $after = 'bottom' ): void {
+		$GLOBALS['dmbc_test_state']['rewrite_rules'][ $regex ] = compact( 'query', 'after' );
 	}
 }
 

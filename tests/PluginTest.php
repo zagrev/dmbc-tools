@@ -99,6 +99,17 @@ final class PluginTest extends DmbcUnitTestBase {
 		);
 	}
 
+	public function test_learning_tracks_query_uses_its_template(): void {
+		$GLOBALS['dmbc_test_state']['query_vars']['dmbc_learning_tracks'] = '1';
+
+		$template = Plugin::instance()->dmbc_single_songlist_template( '/theme/index.php' );
+
+		$this->assertSame(
+			str_replace( '\\', '/', dirname( __DIR__ ) ) . '/src/templates/learning-tracks.php',
+			str_replace( '\\', '/', $template )
+		);
+	}
+
 	/**
 	 * The public song-list archive is ordered by rehearsal date, newest first.
 	 *
@@ -785,6 +796,15 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertSame( Plugin::VERSION, get_option( Plugin::OPTION_VERSION ) );
 		$this->assertArrayNotHasKey( Plugin::MEMBER_UPDATE_CRON_HOOK, $GLOBALS['dmbc_test_state']['cron_events'] );
 		$this->assertContains( array( $plugin, 'order_songlist_archive_query' ), $GLOBALS['dmbc_test_state']['actions']['pre_get_posts'] );
+		$this->assertSame( '1', $GLOBALS['dmbc_test_state']['rewrite_tags']['%dmbc_learning_tracks%']['regex'] );
+		$this->assertSame( '([^&]+)', $GLOBALS['dmbc_test_state']['rewrite_tags']['%dmbc_learning_tracks_path%']['regex'] );
+		$this->assertSame(
+			array(
+				'query' => 'index.php?dmbc_learning_tracks=1&dmbc_learning_tracks_path=$matches[1]',
+				'after' => 'top',
+			),
+			$GLOBALS['dmbc_test_state']['rewrite_rules']['^learning-tracks/?(.*)$']
+		);
 		$this->assertSame( 0, $GLOBALS['dmbc_test_state']['flush_rewrite_rules_calls'] );
 	}
 
