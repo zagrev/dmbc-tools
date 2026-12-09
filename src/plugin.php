@@ -225,6 +225,9 @@ final class Plugin {
 		$this->register_member_update_type();
 		$this->register_options();
 		$this->add_songlist_capabilities();
+		\add_rewrite_tag( '%dmbc_learning_tracks%', '1' );
+		\add_rewrite_tag( '%dmbc_learning_tracks_path%', '([^&]+)' );
+		\add_rewrite_rule( '^learning-tracks/?(.*)$', 'index.php?dmbc_learning_tracks=1&dmbc_learning_tracks_path=$matches[1]', 'top' );
 		\wp_clear_scheduled_hook( self::MEMBER_UPDATE_CRON_HOOK );
 		$this->schedule_mailster_member_sync();
 		DeluxeCcTransaction::create_table();
@@ -1210,6 +1213,15 @@ final class Plugin {
 	 * @return string Path to the chosen template file.
 	 */
 	public function dmbc_single_songlist_template( $template ) {
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+		$request_path = (string) \wp_parse_url( $request_uri, PHP_URL_PATH );
+		if ( '1' === (string) \get_query_var( 'dmbc_learning_tracks', '0' ) || preg_match( '#^/learning-tracks(?:/|$)#', $request_path ) ) {
+			$learning_tracks_template = plugin_dir_path( __FILE__ ) . 'templates/learning-tracks.php';
+			if ( file_exists( $learning_tracks_template ) ) {
+				return $learning_tracks_template;
+			}
+		}
+
 		if ( \is_post_type_archive( self::SONGLIST_POST_TYPE ) ) {
 			$plugin_template = plugin_dir_path( __FILE__ ) . 'templates/archive-songlist.php';
 
