@@ -145,14 +145,22 @@ final class Plugin {
 	private DmbcLogger $logger;
 
 	/**
+	 * Query states already checked for restricted posts.
+	 *
+	 * @var \WeakMap<\WP_Query, array<string, mixed>>
+	 */
+	private \WeakMap $processed_restriction_queries;
+
+	/**
 	 * Private constructor to prevent direct instantiation.
 	 */
 	private function __construct() {
-		$this->settings              = new DmbcSettings();
-		$this->mailer                = new Mailer( $this->settings );
-		$this->deluxe_cc_transaction = new DeluxeCcTransaction();
-		$this->mailserver_proxy      = new MailserverProxy();
-		$this->mailserver_view       = new MailserverView();
+		$this->settings                      = new DmbcSettings();
+		$this->processed_restriction_queries = new \WeakMap();
+		$this->mailer                        = new Mailer( $this->settings );
+		$this->deluxe_cc_transaction         = new DeluxeCcTransaction();
+		$this->mailserver_proxy              = new MailserverProxy();
+		$this->mailserver_view               = new MailserverView();
 		if ( \defined( 'PHPUNIT_COMPOSER_INSTALL' ) || \defined( '__PHPUNIT_PHAR__' ) ) {
 			// Application is running in a PHPUnit test environment.
 			$this->logger = new DmbcLogger( 'dmbc-tools', DmbcLogger::LEVEL_OFF );
@@ -1536,7 +1544,8 @@ final class Plugin {
 	 * @param \WP_Query $query The current WordPress query object.
 	 */
 	public function dmbc_exclude_restricted_events_from_list( $query ) {
-		if ( \is_admin() || ! empty( $query->get( 'dmbc-recursive' ) ) ) {
+		if ( \is_admin() || ! empty( $query->get( 'dmbc-recursive' ) )
+			|| ( isset( $this->processed_restriction_queries[ $query ] ) && $this->processed_restriction_queries[ $query ] === $query->query_vars ) ) {
 			return;
 		}
 		$query->set( 'dmbc-recursive', true );
@@ -1576,5 +1585,6 @@ final class Plugin {
 			$query->set( 'post__not_in', $excluded_ids );
 		}
 		$query->set( 'dmbc-recursive', '' );
+		$this->processed_restriction_queries[ $query ] = $query->query_vars;
 	}
 }
