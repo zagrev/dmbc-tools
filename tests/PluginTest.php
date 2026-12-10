@@ -447,6 +447,33 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['last_get_posts_args'] );
 	}
 
+	public function test_exclude_restricted_events_rechecks_reused_query_with_new_arguments(): void {
+		$GLOBALS['dmbc_test_state']['is_admin'] = false;
+		$GLOBALS['dmbc_test_state']['posts'] = array( 101 );
+		$GLOBALS['dmbc_test_state']['logged_in'] = false;
+		$query = $this->create_events_query( true, true, false, array( 'post_type' => 'tribe_events' ) );
+
+		Plugin::instance()->dmbc_exclude_restricted_events_from_list( $query );
+
+		$this->set_post_meta(
+			102,
+			'um_content_restriction',
+			array(
+				'_um_custom_access_settings' => true,
+				'_um_accessible'             => 1,
+			)
+		);
+		$GLOBALS['dmbc_test_state']['posts'] = array( 102 );
+		$GLOBALS['dmbc_test_state']['last_get_posts_args'] = array();
+		$query->query_vars = array( 'post_type' => 'tribe_events', 'paged' => 2 );
+
+		Plugin::instance()->dmbc_exclude_restricted_events_from_list( $query );
+
+		$this->assertSame( 2, $GLOBALS['dmbc_test_state']['last_get_posts_args']['paged'] );
+		$this->assertSame( array( 102 ), $query->get( 'post__not_in' ) );
+		$this->assertEmpty( $query->get( 'dmbc-recursive' ) );
+	}
+
 	/**
 	 * Create a WP_Query stand-in with configurable main-query and endpoint checks.
 	 *
