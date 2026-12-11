@@ -1,6 +1,7 @@
 <?php
 
 use DmbcTools\Plugin;
+use DmbcTools\SongListPlaylist;
 use DmbcTools\SongListTable;
 use DmbcTools\DeluxeCcTransaction;
 /**
@@ -832,6 +833,112 @@ final class PluginTest extends DmbcUnitTestBase {
 		);
 		$this->assertStringEndsWith( '/', $folder_link[1] );
 		$this->assertFalse( str_ends_with( $folder_link[1], '//' ) );
+	}
+
+	public function test_songlist_filters_links_and_playlist_without_changing_shared_playlist(): void {
+		$library = $this->create_temp_directory();
+		$this->make_directory_tree( $library, array( 'Lead Me Home' => array( 'Baritone' => array() ) ) );
+		foreach ( array(
+			'Lead Me Home - Tenor.mp3',
+			'Lead Me Home - Lead.mp3',
+			'Lead Me Home - Bari.mp3',
+			'Lead Me Home - No Bass.mp3',
+			'Lead Me Home - Bass missing.mp3',
+			'Lead Me Home - Bass.mp3',
+			'Lead Me Home - Bassoon.mp3',
+			'Lead Me Home - Full Mix.mp3',
+			'Lead Me Home.pdf',
+			'Baritone/guide.mp3',
+		) as $file ) {
+			file_put_contents( $library . '/Lead Me Home/' . $file, 'test' );
+		}
+		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$this->set_post_meta( 208, Plugin::SONGS_META_KEY, array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) ) );
+		$GLOBALS['dmbc_test_state']['current_user'] = new WP_User( 42, array( 'roles' => array( 'um_member' ) ) );
+		$GLOBALS['dmbc_test_state']['user_meta'][42]['voice_part'] = 'bass';
+
+		$html = Plugin::render_songlist_post( 208 );
+		$this->assertStringContainsString( 'Lead Me Home - Bass.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - No Bass.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Bass missing.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Bassoon.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Lead.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Full Mix.mp3', $html );
+		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
+		$this->assertStringNotContainsString( 'Open song folder', $html );
+		$this->assertCount( 10, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
+		$this->assertSame( 1, preg_match( '/data-playlist-urls="([^"]+)"/', $html, $playlist_match ) );
+		$rendered_playlist = json_decode( html_entity_decode( $playlist_match[1], ENT_QUOTES ), true );
+		$this->assertCount( 2, $rendered_playlist );
+		$this->assertStringEndsWith( 'Lead%20Me%20Home%20-%20Bass.mp3', $rendered_playlist[0] );
+		$this->assertStringEndsWith( 'Lead%20Me%20Home.pdf', $rendered_playlist[1] );
+		$this->assertCount( 2, SongListPlaylist::get_or_update_playlist(
+			208,
+			array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) )
+		) );
+
+		$GLOBALS['dmbc_test_state']['current_user'] = new WP_User( 43, array( 'roles' => array( 'um_member' ) ) );
+		$GLOBALS['dmbc_test_state']['user_meta'][43]['voice_part'] = 'bari';
+		$html = Plugin::render_songlist_post( 208 );
+		$this->assertStringContainsString( 'Lead Me Home - Bari.mp3', $html );
+		$this->assertStringContainsString( 'guide.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Bass.mp3', $html );
+		$this->assertCount( 10, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
+
+		$GLOBALS['dmbc_test_state']['user_meta'][43]['voice_part'] = 'Lead';
+		$html = Plugin::render_songlist_post( 208 );
+		$this->assertStringContainsString( 'Lead Me Home - Lead.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Tenor.mp3', $html );
+		$this->assertStringNotContainsString( 'Lead Me Home - Full Mix.mp3', $html );
+		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
+
+		$GLOBALS['dmbc_test_state']['user_meta'][43]['voice_part'] = '';
+		$html = Plugin::render_songlist_post( 208 );
+		$this->assertStringContainsString( 'Lead Me Home - Tenor.mp3', $html );
+		$this->assertStringContainsString( 'Lead Me Home - Full Mix.mp3', $html );
+		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
+		$this->assertStringContainsString( 'Open song folder', $html );
+		$this->assertCount( 10, SongListPlaylist::get_or_update_playlist(
+			208,
+			array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) )
+		) );
+	}
+
+	public function test_song_without_matching_part_has_no_folder_link(): void {
+		$library = $this->create_temp_directory();
+		$this->make_directory_tree( $library, array( 'Caroline' => array() ) );
+		file_put_contents( $library . '/Caroline/Caroline - Tenor.mp3', 'test' );
+		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$this->set_post_meta( 209, Plugin::SONGS_META_KEY, array( array( 'type' => 'song', 'value' => 'Caroline' ) ) );
+		$GLOBALS['dmbc_test_state']['current_user'] = new WP_User( 42, array( 'roles' => array( 'um_member' ) ) );
+		$GLOBALS['dmbc_test_state']['user_meta'][42]['voice_part'] = 'Bass';
+
+		$html = Plugin::render_songlist_post( 209 );
+		$this->assertStringContainsString( 'Caroline', $html );
+		$this->assertStringNotContainsString( 'Caroline - Tenor.mp3', $html );
+		$this->assertStringNotContainsString( 'href=', $html );
+	}
+
+	public function test_songlist_always_shows_pdfs_even_in_another_parts_folder(): void {
+		$library = $this->create_temp_directory();
+		$this->make_directory_tree( $library, array( 'Caroline' => array( 'Baritone' => array() ) ) );
+		foreach ( array( 'Caroline - Tenor.mp3', 'Caroline - Baritone.pdf', 'Caroline.pdf.txt', 'Baritone/chart.PDF' ) as $file ) {
+			file_put_contents( $library . '/Caroline/' . $file, 'test' );
+		}
+		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$this->set_post_meta( 210, Plugin::SONGS_META_KEY, array( array( 'type' => 'song', 'value' => 'Caroline' ) ) );
+		$GLOBALS['dmbc_test_state']['current_user'] = new WP_User( 42, array( 'roles' => array( 'um_member' ) ) );
+		$GLOBALS['dmbc_test_state']['user_meta'][42]['voice_part'] = 'Bass';
+
+		$html = Plugin::render_songlist_post( 210 );
+		$this->assertStringContainsString( 'Caroline - Baritone.pdf', $html );
+		$this->assertStringContainsString( 'chart.PDF', $html );
+		$this->assertStringNotContainsString( 'Caroline - Tenor.mp3', $html );
+		$this->assertStringNotContainsString( 'Caroline.pdf.txt', $html );
+		$this->assertSame( 1, preg_match( '/data-playlist-urls="([^"]+)"/', $html, $playlist_match ) );
+		$playlist = json_decode( html_entity_decode( $playlist_match[1], ENT_QUOTES ), true );
+		$this->assertCount( 2, $playlist );
+		$this->assertCount( 4, $this->get_stored_post_meta( 210, Plugin::PLAYLIST_META_KEY ) );
 	}
 
 	/**

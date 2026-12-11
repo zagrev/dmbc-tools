@@ -37,6 +37,7 @@ abstract class DmbcUnitTestBase extends TestCase {
 			'actions'                   => array(),
 			'shortcodes'                => array(),
 			'post_meta'                 => array(),
+			'user_meta'                 => array(),
 			'posts'                     => array(),
 			'um_post_access'            => array(),
 			'um_post_access_calls'      => array(),

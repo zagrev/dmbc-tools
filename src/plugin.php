@@ -1438,18 +1438,23 @@ final class Plugin {
 	 * @return string Song-list HTML.
 	 */
 	public static function render_songlist_post( int $songlist_id ): string {
-		$dmbc_is_member          = SongListPlaylist::current_user_is_member();
-		$items                   = SongList::normalize_items( \get_post_meta( $songlist_id, self::SONGS_META_KEY, true ) );
-		$notes                   = (string) \get_post_meta( $songlist_id, self::NOTES_META_KEY, true );
-		$download_groups         = $dmbc_is_member ? SongListPlaylist::get_download_groups( $items ) : array();
+		$dmbc_is_member     = SongListPlaylist::current_user_is_member();
+		$items              = SongList::normalize_items( \get_post_meta( $songlist_id, self::SONGS_META_KEY, true ) );
+		$notes              = (string) \get_post_meta( $songlist_id, self::NOTES_META_KEY, true );
+		$download_groups    = $dmbc_is_member ? SongListPlaylist::get_download_groups( $items ) : array();
+		$playlist_file_urls = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
+		$voice_parts        = $dmbc_is_member ? SongListPlaylist::get_current_voice_parts() : array();
+		if ( ! empty( $voice_parts ) ) {
+			$download_groups    = SongListPlaylist::filter_download_groups_by_voice_parts( $download_groups, $voice_parts );
+			$playlist_file_urls = SongListPlaylist::get_playlist_urls_from_download_groups( $download_groups );
+		}
 		$download_groups_by_song = array();
 
 		foreach ( $download_groups as $download_group ) {
 			$download_groups_by_song[ $download_group['song'] ] = $download_group;
 		}
 
-		$playlist_file_urls = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
-		$playlist_filename  = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
+		$playlist_filename = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
 
 		ob_start();
 		?>
@@ -1470,8 +1475,10 @@ final class Plugin {
 									<details class="dmbc-songlist-song-details">
 										<summary class="dmbc-songlist-song-summary"><?php echo \esc_html( $song_path ); ?></summary>
 										<div class="dmbc-songlist-song-panel">
-											<a class="dmbc-songlist-folder-link"
-												href="<?php echo \esc_url( $song_url ); ?>"><?php \esc_html_e( 'Open song folder', 'dmbc-tools' ); ?></a>
+											<?php if ( empty( $voice_parts ) ) : ?>
+												<a class="dmbc-songlist-folder-link"
+													href="<?php echo \esc_url( $song_url ); ?>"><?php \esc_html_e( 'Open song folder', 'dmbc-tools' ); ?></a>
+											<?php endif; ?>
 											<ul class="dmbc-songlist-download-files">
 												<?php foreach ( $download_group['files'] as $download_file ) : ?>
 													<li>
@@ -1482,6 +1489,8 @@ final class Plugin {
 											</ul>
 										</div>
 									</details>
+								<?php elseif ( $dmbc_is_member && ! empty( $voice_parts ) ) : ?>
+									<?php echo \esc_html( $song_path ); ?>
 								<?php else : ?>
 									<a href="<?php echo \esc_url( $song_url ); ?>"><?php echo \esc_html( $song_path ); ?></a>
 								<?php endif; ?>

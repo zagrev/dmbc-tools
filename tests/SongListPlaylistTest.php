@@ -88,6 +88,24 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 		}
 	}
 
+	public function test_multiple_profile_parts_include_tracks_matching_any_selected_part(): void {
+		$library = $this->create_temp_directory();
+		$this->make_directory_tree( $library, array( 'Caroline' => array() ) );
+		file_put_contents( $library . '/Caroline/Caroline - No Bass - Tenor.mp3', 'test' );
+		file_put_contents( $library . '/Caroline/Caroline - Lead.mp3', 'test' );
+		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$GLOBALS['dmbc_test_state']['current_user'] = new WP_User( 42 );
+		$GLOBALS['dmbc_test_state']['user_meta'][42]['voice_part'] = array( 'Bass', 'Tenor' );
+
+		$playlist = SongListPlaylist::get_or_update_playlist(
+			55,
+			array( array( 'type' => SongList::TYPE_SONG, 'value' => 'Caroline' ) )
+		);
+		$this->assertCount( 1, $playlist );
+		$this->assertStringEndsWith( 'Caroline%20-%20No%20Bass%20-%20Tenor.mp3', $playlist[0] );
+		$this->assertCount( 2, $this->get_stored_post_meta( 55, Plugin::PLAYLIST_META_KEY ) );
+	}
+
 	public function test_get_or_update_playlist_accepts_absolute_library_and_windows_style_song_paths(): void {
 		$library = $this->create_temp_directory();
 		$this->make_directory_tree(

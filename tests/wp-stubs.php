@@ -704,6 +704,13 @@ if ( ! function_exists( 'wp_get_current_user' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_user_meta' ) ) {
+	function get_user_meta( int $user_id, string $key = '', bool $single = false ) {
+		$value = $GLOBALS['dmbc_test_state']['user_meta'][ $user_id ][ $key ] ?? '';
+		return $single ? $value : array( $value );
+	}
+}
+
 if ( ! function_exists( 'wp_cache_get' ) ) {
 	function wp_cache_get( string $key, string $group = '' ) {
 		return $GLOBALS['dmbc_test_state']['cache'][ $group ][ $key ] ?? false;
