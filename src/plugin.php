@@ -18,6 +18,7 @@ require_once __DIR__ . '/admin/settings-edit.php';
 require_once __DIR__ . '/admin/menu.php';
 require_once __DIR__ . '/songlist.php';
 require_once __DIR__ . '/songlist-playlist.php';
+require_once __DIR__ . '/songlist-zip.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/deluxe-cc-transaction.php';
 require_once __DIR__ . '/acf-integration.php';
@@ -218,6 +219,7 @@ final class Plugin {
 
 		\add_action( 'wp_ajax_run_member_updates', array( $this->settings, 'ajax_run_member_updates' ) );
 		\add_action( 'wp_ajax_run_member_groups_sync', array( $this->settings, 'ajax_run_member_groups_sync' ) );
+		\add_action( 'admin_post_dmbc_songlist_zip', array( SongListZip::class, 'download' ) );
 	}
 
 	// init -------------------------------------------------------------------------------.
@@ -1438,18 +1440,35 @@ final class Plugin {
 	 * @return string Song-list HTML.
 	 */
 	public static function render_songlist_post( int $songlist_id ): string {
-		$dmbc_is_member          = SongListPlaylist::current_user_is_member();
-		$items                   = SongList::normalize_items( \get_post_meta( $songlist_id, self::SONGS_META_KEY, true ) );
-		$notes                   = (string) \get_post_meta( $songlist_id, self::NOTES_META_KEY, true );
-		$download_groups         = $dmbc_is_member ? SongListPlaylist::get_download_groups( $items ) : array();
+		$dmbc_is_member      = SongListPlaylist::current_user_is_member();
+		$items               = SongList::normalize_items( \get_post_meta( $songlist_id, self::SONGS_META_KEY, true ) );
+		$notes               = (string) \get_post_meta( $songlist_id, self::NOTES_META_KEY, true );
+		$download_groups     = $dmbc_is_member ? SongListPlaylist::get_download_groups( $items ) : array();
+		$playlist_file_paths = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
+		$voice_parts         = $dmbc_is_member ? SongListPlaylist::get_current_voice_parts() : array();
+		if ( ! empty( $voice_parts ) ) {
+			$download_groups     = SongListPlaylist::filter_download_groups_by_voice_parts( $download_groups, $voice_parts );
+			$playlist_file_paths = SongListPlaylist::get_playlist_paths_from_download_groups( $download_groups );
+		}
 		$download_groups_by_song = array();
 
 		foreach ( $download_groups as $download_group ) {
 			$download_groups_by_song[ $download_group['song'] ] = $download_group;
 		}
 
-		$playlist_file_urls = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
-		$playlist_filename  = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
+		$playlist_filename = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
+		$can_access_zip    = $dmbc_is_member && \current_user_can( self::CAP_VIEW_SONGLISTS ) && \current_user_can( 'read_post', $songlist_id );
+		$has_voice_part    = ! empty( $voice_parts ) && ! in_array( '__invalid_voice_part__', $voice_parts, true );
+		$can_download_zip  = $can_access_zip && $has_voice_part && ! empty( $playlist_file_paths ) && class_exists( '\ZipArchive' );
+		$zip_url           = $can_download_zip
+			? \add_query_arg(
+				array(
+					'songlist_id' => $songlist_id,
+					'_wpnonce'    => \wp_create_nonce( 'dmbc_songlist_zip_' . $songlist_id ),
+				),
+				\admin_url( 'admin-post.php?action=dmbc_songlist_zip' )
+			)
+			: '';
 
 		ob_start();
 		?>
@@ -1470,8 +1489,10 @@ final class Plugin {
 									<details class="dmbc-songlist-song-details">
 										<summary class="dmbc-songlist-song-summary"><?php echo \esc_html( $song_path ); ?></summary>
 										<div class="dmbc-songlist-song-panel">
-											<a class="dmbc-songlist-folder-link"
-												href="<?php echo \esc_url( $song_url ); ?>"><?php \esc_html_e( 'Open song folder', 'dmbc-tools' ); ?></a>
+											<?php if ( empty( $voice_parts ) ) : ?>
+												<a class="dmbc-songlist-folder-link"
+													href="<?php echo \esc_url( $song_url ); ?>"><?php \esc_html_e( 'Open song folder', 'dmbc-tools' ); ?></a>
+											<?php endif; ?>
 											<ul class="dmbc-songlist-download-files">
 												<?php foreach ( $download_group['files'] as $download_file ) : ?>
 													<li>
@@ -1482,6 +1503,8 @@ final class Plugin {
 											</ul>
 										</div>
 									</details>
+								<?php elseif ( $dmbc_is_member && ! empty( $voice_parts ) ) : ?>
+									<?php echo \esc_html( $song_path ); ?>
 								<?php else : ?>
 									<a href="<?php echo \esc_url( $song_url ); ?>"><?php echo \esc_html( $song_path ); ?></a>
 								<?php endif; ?>
@@ -1499,12 +1522,30 @@ final class Plugin {
 				</section>
 			<?php endif; ?>
 
-			<?php if ( ! empty( $playlist_file_urls ) ) : ?>
+			<?php if ( ! empty( $playlist_file_paths ) ) : ?>
 				<p class="dmbc-songlist-playlist">
 					<a class="dmbc-songlist-playlist-download" href="#" download="<?php echo \esc_attr( $playlist_filename ); ?>"
-						data-playlist-urls="<?php echo \esc_attr( \wp_json_encode( $playlist_file_urls ) ); ?>">
+						data-playlist-paths="<?php echo \esc_attr( \wp_json_encode( $playlist_file_paths ) ); ?>">
 						<?php \esc_html_e( 'Download playlist', 'dmbc-tools' ); ?>
 					</a>
+				</p>
+			<?php endif; ?>
+			<?php if ( $dmbc_is_member ) : ?>
+				<p class="dmbc-songlist-zip">
+					<?php if ( $can_download_zip ) : ?>
+						<a class="dmbc-songlist-zip-download" href="<?php echo \esc_url( $zip_url ); ?>"><?php \esc_html_e( 'Download playlist and music (ZIP)', 'dmbc-tools' ); ?></a>
+					<?php else : ?>
+						<button class="dmbc-songlist-zip-download" type="button" disabled><?php \esc_html_e( 'Download playlist and music (ZIP)', 'dmbc-tools' ); ?></button>
+						<?php if ( ! $can_access_zip ) : ?>
+							<span><?php \esc_html_e( 'You do not have permission to download this song list.', 'dmbc-tools' ); ?></span>
+						<?php elseif ( ! $has_voice_part ) : ?>
+							<span><?php \esc_html_e( 'Select a vocal part in your profile to enable this download.', 'dmbc-tools' ); ?></span>
+						<?php elseif ( ! class_exists( '\ZipArchive' ) ) : ?>
+							<span><?php \esc_html_e( 'ZIP downloads are unavailable on this server.', 'dmbc-tools' ); ?></span>
+						<?php else : ?>
+							<span><?php \esc_html_e( 'No MP3 files match your vocal part.', 'dmbc-tools' ); ?></span>
+						<?php endif; ?>
+					<?php endif; ?>
 				</p>
 			<?php endif; ?>
 		</div>

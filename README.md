@@ -31,7 +31,18 @@ The Directors may create song lists by selecting Learning Tracks from the Song L
 The order of the songs may be adjusted and notes can be added interleaved with the songs.
 Song lists are lists of music from the learning track library providing members with easy access directly to the learning tracks without having to manually traverse the directory structure for the songs.
 These song lists will be emailed to members when the lists are published.
-Song lists can be downloaded as standard music playlists as well.
+Song lists can be downloaded as standard music playlists containing only MP3 files.
+Place the downloaded playlist in the root of a local copy of the song library;
+its entries are paths relative to that root.
+Members with a vocal part selected can also download a ZIP containing the
+playlist and matching MP3s. Extract the ZIP together to preserve the paths.
+ZIP downloads require the PHP ZIP extension.
+For members with a `voice_part` selected in their profile, song lists show all
+PDFs and files labelled for that part, including files in part-named subfolders.
+Other unlabelled files, such as full mixes, are hidden. Playlists include only
+MP3 files matching the selected part. With no part selected, all files are shown
+and playlists include all MP3s. This is a display preference, not a restriction
+on library access.
 
 ### Member News
 

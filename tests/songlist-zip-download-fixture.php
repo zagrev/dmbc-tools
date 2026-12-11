@@ -1,0 +1,23 @@
+<?php
+
+require __DIR__ . '/bootstrap.php';
+
+$post = new WP_Post( 71 );
+$post->post_type  = DmbcTools\Plugin::SONGLIST_POST_TYPE;
+$post->post_title = 'Rehearsal';
+$GLOBALS['dmbc_test_state'] = array(
+	'current_user'           => new WP_User( 42, array( 'roles' => array( 'um_member' ) ) ),
+	'logged_in'              => true,
+	'current_user_can'       => true,
+	'wp_verify_nonce_result' => true,
+	'posts'                  => array( 71 => $post ),
+	'options'                => array( DmbcTools\Plugin::OPTION_SONGLIST_DIRECTORY => $argv[1] ),
+	'user_meta'              => array( 42 => array( 'voice_part' => 'bass' ) ),
+	'post_meta'              => array(
+		71 => array(
+			DmbcTools\Plugin::SONGS_META_KEY => array( array( 'type' => 'song', 'value' => 'Song A' ) ),
+		),
+	),
+);
+$_GET = array( 'songlist_id' => '71', '_wpnonce' => 'test-nonce' );
+DmbcTools\SongListZip::download();
