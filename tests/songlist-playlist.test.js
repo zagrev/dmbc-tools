@@ -13,7 +13,7 @@ test('downloaded playlist preserves library-relative paths', async () => {
 		URL: { createObjectURL: (blob) => { playlistBlob = blob; return 'blob:playlist'; } },
 		document: {
 			addEventListener: (_event, callback) => callback(),
-			querySelectorAll: () => [link],
+			querySelectorAll: (selector) => selector === '.dmbc-songlist-playlist-download' ? [link] : [],
 		},
 	};
 

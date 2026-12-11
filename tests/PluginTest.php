@@ -855,6 +855,7 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->set_post_meta( 209, Plugin::SONGS_META_KEY, array( array( 'type' => 'song', 'value' => 'Only Song' ) ) );
 		$this->assertStringNotContainsString( 'dmbc-songlist-sort-toggle', Plugin::render_songlist_post( 209 ) );
 		}
+		
 	public function test_songlist_filters_links_and_playlist_without_changing_shared_playlist(): void {
 		$library = $this->create_temp_directory();
 		$this->make_directory_tree( $library, array( 'Lead Me Home' => array( 'Baritone' => array() ) ) );

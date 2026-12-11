@@ -1456,7 +1456,6 @@ final class Plugin {
 			$download_groups_by_song[ $download_group['song'] ] = $download_group;
 		}
 
-		$playlist_file_urls = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
 		$playlist_filename  = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
 		$song_count         = count( array_filter( $items, static fn( array $item ): bool => SongList::TYPE_SONG === $item['type'] ) );
 		$can_access_zip    = $dmbc_is_member && \current_user_can( self::CAP_VIEW_SONGLISTS ) && \current_user_can( 'read_post', $songlist_id );
