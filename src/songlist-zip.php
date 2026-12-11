@@ -48,9 +48,17 @@ final class SongListZip {
 			\wp_die( \esc_html__( 'ZIP downloads are unavailable on this server.', 'dmbc-tools' ), '', array( 'response' => 503 ) );
 		}
 
-		$items  = SongList::normalize_items( \get_post_meta( $id, Plugin::SONGS_META_KEY, true ) );
-		$groups = SongListPlaylist::filter_download_groups_by_voice_parts( SongListPlaylist::get_download_groups( $items ), $parts );
-		$paths  = SongListPlaylist::get_playlist_paths_from_download_groups( $groups );
+		$items     = SongList::normalize_items( \get_post_meta( $id, Plugin::SONGS_META_KEY, true ) );
+		$groups    = SongListPlaylist::filter_download_groups_by_voice_parts( SongListPlaylist::get_download_groups( $items ), $parts );
+		$paths     = SongListPlaylist::get_playlist_paths_from_download_groups( $groups );
+		$pdf_paths = array();
+		foreach ( $groups as $group ) {
+			foreach ( $group['files'] as $file ) {
+				if ( 'pdf' === strtolower( pathinfo( $file['library_relative_path'], PATHINFO_EXTENSION ) ) ) {
+					$pdf_paths[] = './' . $file['library_relative_path'];
+				}
+			}
+		}
 		if ( empty( $paths ) ) {
 			\wp_die( \esc_html__( 'No MP3 files match your vocal part.', 'dmbc-tools' ), '', array( 'response' => 404 ) );
 		}
@@ -66,7 +74,7 @@ final class SongListZip {
 		$error        = null;
 		$ignore_abort = ignore_user_abort( true );
 		try {
-			self::create_archive( $temp, $paths, $name . '.m3u' );
+			self::create_archive( $temp, $paths, $name . '.m3u', $pdf_paths );
 			$size = filesize( $temp );
 			if ( false === $size ) {
 				error_log( 'DMBC Tools: unable to read the song-list ZIP size.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Report archive read failures.
@@ -96,15 +104,16 @@ final class SongListZip {
 	}
 
 	/**
-	 * Write a playlist and its MP3s to a ZIP file.
+	 * Write a playlist, selected MP3s, and matching PDFs to a ZIP file.
 	 *
 	 * @param string   $destination ZIP file path.
 	 * @param string[] $paths Library-relative playlist paths.
 	 * @param string   $playlist_name Playlist filename at the ZIP root.
+	 * @param string[] $pdf_paths Library-relative PDF paths to add at the ZIP root.
 	 * @return void
 	 * @throws \RuntimeException If the archive cannot be created safely.
 	 */
-	public static function create_archive( string $destination, array $paths, string $playlist_name ): void {
+	public static function create_archive( string $destination, array $paths, string $playlist_name, array $pdf_paths = array() ): void {
 		$root = realpath( SongListPlaylist::get_song_library_directory() );
 		if ( false === $root || empty( $paths ) || '' === $playlist_name || preg_match( '#[/\\\\\r\n]#', $playlist_name ) ) {
 			throw new \RuntimeException( 'Invalid song library, playlist, or archive filename.' );
@@ -119,21 +128,29 @@ final class SongListZip {
 		try {
 			$added = array();
 			foreach ( $paths as $path ) {
-				$relative = str_starts_with( $path, './' ) ? substr( $path, 2 ) : '';
-				if ( '' === $relative || str_starts_with( $relative, '/' ) || str_contains( $relative, '\\' ) || preg_match( '#(^|/)\.\.?(/|$)|^[a-zA-Z]:|[\r\n]#', $relative ) || 'mp3' !== strtolower( pathinfo( $relative, PATHINFO_EXTENSION ) ) ) {
-					throw new \RuntimeException( 'Invalid playlist path.' );
-				}
+				$file     = self::resolve_library_file( $root, $path, 'mp3' );
+				$relative = $file['relative'];
 				if ( isset( $added[ $relative ] ) ) {
 					continue;
 				}
-				$source = realpath( $root . $relative );
-				if ( false === $source || ! is_file( $source ) || ! str_starts_with( str_replace( '\\', '/', $source ), $root ) ) {
-					throw new \RuntimeException( 'A playlist file is missing or outside the song library.' );
-				}
-				if ( ! $zip->addFile( $source, $relative ) ) {
+				if ( ! $zip->addFile( $file['source'], $relative ) ) {
 					throw new \RuntimeException( 'Unable to add a song to the ZIP.' );
 				}
 				$added[ $relative ] = true;
+			}
+			$pdf_names = array();
+			foreach ( $pdf_paths as $path ) {
+				$file     = self::resolve_library_file( $root, $path, 'pdf' );
+				$relative = $file['relative'];
+				if ( isset( $added[ $relative ] ) ) {
+					continue;
+				}
+				$pdf_name = self::unique_pdf_name( $relative, $pdf_names );
+				if ( ! $zip->addFile( $file['source'], $pdf_name ) ) {
+					throw new \RuntimeException( 'Unable to add a PDF to the ZIP.' );
+				}
+				$added[ $relative ]                   = true;
+				$pdf_names[ strtolower( $pdf_name ) ] = true;
 			}
 			if ( ! $zip->addFromString( $playlist_name, "#EXTM3U\n" . implode( "\n", $paths ) . "\n" ) ) {
 				throw new \RuntimeException( 'Unable to add the playlist to the ZIP.' );
@@ -148,5 +165,58 @@ final class SongListZip {
 				$zip->close();
 			}
 		}
+	}
+
+	/**
+	 * Resolve and validate a library-relative archive file.
+	 *
+	 * @param string $root Real song-library directory with a trailing slash.
+	 * @param string $path Playlist-style relative path.
+	 * @param string $extension Required file extension.
+	 * @return array{source: string, relative: string}
+	 * @throws \RuntimeException If the path is invalid or outside the library.
+	 */
+	private static function resolve_library_file( string $root, string $path, string $extension ): array {
+		$relative = str_starts_with( $path, './' ) ? substr( $path, 2 ) : '';
+		if ( '' === $relative || str_starts_with( $relative, '/' ) || str_contains( $relative, '\\' ) || preg_match( '#(^|/)\.\.?(/|$)|^[a-zA-Z]:|[\r\n]#', $relative ) || 0 !== strcasecmp( $extension, pathinfo( $relative, PATHINFO_EXTENSION ) ) ) {
+			throw new \RuntimeException( 'Invalid playlist file path.' );
+		}
+
+		$source = realpath( $root . $relative );
+		if ( false === $source || ! is_file( $source ) || ! str_starts_with( str_replace( '\\', '/', $source ), $root ) ) {
+			throw new \RuntimeException( 'A playlist file is missing or outside the song library.' );
+		}
+
+		return array(
+			'source'   => $source,
+			'relative' => $relative,
+		);
+	}
+
+	/**
+	 * Return a unique root filename for a PDF.
+	 *
+	 * @param string             $relative Library-relative PDF path.
+	 * @param array<string,bool> $used_names Root filenames already assigned.
+	 * @return string
+	 */
+	private static function unique_pdf_name( string $relative, array $used_names ): string {
+		$name = basename( $relative );
+		if ( ! isset( $used_names[ strtolower( $name ) ] ) ) {
+			return $name;
+		}
+
+		$directory = dirname( $relative );
+		$prefix    = '.' === $directory ? 'pdf' : str_replace( '/', ' - ', $directory );
+		$filename  = pathinfo( $name, PATHINFO_FILENAME );
+		$extension = pathinfo( $name, PATHINFO_EXTENSION );
+		$number    = 2;
+		$candidate = $prefix . ' - ' . $name;
+		while ( isset( $used_names[ strtolower( $candidate ) ] ) ) {
+			$candidate = $prefix . ' - ' . $filename . ' (' . $number . ').' . $extension;
+			++$number;
+		}
+
+		return $candidate;
 	}
 }
