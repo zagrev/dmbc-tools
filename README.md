@@ -29,6 +29,9 @@ All Members can view and download the Learning Tracks, either from the browsing 
 
 The Directors may create song lists by selecting Learning Tracks from the Song Library.
 The order of the songs may be adjusted and notes can be added interleaved with the songs.
+On an individual song-list page, the sort toggle orders songs by name, ignoring
+leading "A", "An", and "The"; notes move with the following song. Turning it off
+restores the original order. Playlist downloads retain the original song-list order.
 Song lists are lists of music from the learning track library providing members with easy access directly to the learning tracks without having to manually traverse the directory structure for the songs.
 These song lists will be emailed to members when the lists are published.
 Song lists can be downloaded as standard music playlists containing only MP3 files.

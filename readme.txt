@@ -52,6 +52,8 @@ When WooCommerce is active, log entries are forwarded through wc_get_logger(). O
 
 == Rehearsal song list forms ==
 
+On individual song-list pages, members can toggle sorting by song name, ignoring leading "A", "An", and "The". Interleaved notes move with the following song, and turning sorting off restores the original order. Playlist downloads retain the original song-list order.
+
 Song-folder links on song list pages and in song list emails always end with a trailing slash, including links from previously saved lists.
 
 For members with a vocal part selected in their profile, song lists show all PDFs and files labelled for that part, including files in part-named subfolders. Playlists contain only MP3 files matching the selected part. With no part selected, all files are shown and playlists include all MP3s. This does not restrict access to the song library.
