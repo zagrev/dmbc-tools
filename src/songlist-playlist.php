@@ -241,7 +241,7 @@ final class SongListPlaylist {
 	}
 
 	/**
-	 * Flatten download groups into playlist URLs in song-list order.
+	 * Flatten download groups into MP3 playlist URLs in song-list order.
 	 *
 	 * @param array<int, array{files: array<int, array{url: string}>}> $download_groups Download groups.
 	 * @return string[]
@@ -251,7 +251,10 @@ final class SongListPlaylist {
 
 		foreach ( $download_groups as $download_group ) {
 			foreach ( $download_group['files'] as $download_file ) {
-				$playlist_urls[] = $download_file['url'];
+				$path = \wp_parse_url( $download_file['url'], PHP_URL_PATH );
+				if ( is_string( $path ) && 'mp3' === strtolower( pathinfo( rawurldecode( $path ), PATHINFO_EXTENSION ) ) ) {
+					$playlist_urls[] = $download_file['url'];
+				}
 			}
 		}
 

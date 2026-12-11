@@ -866,13 +866,12 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringNotContainsString( 'Lead Me Home - Full Mix.mp3', $html );
 		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
 		$this->assertStringNotContainsString( 'Open song folder', $html );
-		$this->assertCount( 10, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
+		$this->assertCount( 9, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
 		$this->assertSame( 1, preg_match( '/data-playlist-urls="([^"]+)"/', $html, $playlist_match ) );
 		$rendered_playlist = json_decode( html_entity_decode( $playlist_match[1], ENT_QUOTES ), true );
-		$this->assertCount( 2, $rendered_playlist );
+		$this->assertCount( 1, $rendered_playlist );
 		$this->assertStringEndsWith( 'Lead%20Me%20Home%20-%20Bass.mp3', $rendered_playlist[0] );
-		$this->assertStringEndsWith( 'Lead%20Me%20Home.pdf', $rendered_playlist[1] );
-		$this->assertCount( 2, SongListPlaylist::get_or_update_playlist(
+		$this->assertCount( 1, SongListPlaylist::get_or_update_playlist(
 			208,
 			array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) )
 		) );
@@ -883,7 +882,7 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'Lead Me Home - Bari.mp3', $html );
 		$this->assertStringContainsString( 'guide.mp3', $html );
 		$this->assertStringNotContainsString( 'Lead Me Home - Bass.mp3', $html );
-		$this->assertCount( 10, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
+		$this->assertCount( 9, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
 
 		$GLOBALS['dmbc_test_state']['user_meta'][43]['voice_part'] = 'Lead';
 		$html = Plugin::render_songlist_post( 208 );
@@ -898,7 +897,7 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'Lead Me Home - Full Mix.mp3', $html );
 		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
 		$this->assertStringContainsString( 'Open song folder', $html );
-		$this->assertCount( 10, SongListPlaylist::get_or_update_playlist(
+		$this->assertCount( 9, SongListPlaylist::get_or_update_playlist(
 			208,
 			array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) )
 		) );
@@ -935,10 +934,8 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'chart.PDF', $html );
 		$this->assertStringNotContainsString( 'Caroline - Tenor.mp3', $html );
 		$this->assertStringNotContainsString( 'Caroline.pdf.txt', $html );
-		$this->assertSame( 1, preg_match( '/data-playlist-urls="([^"]+)"/', $html, $playlist_match ) );
-		$playlist = json_decode( html_entity_decode( $playlist_match[1], ENT_QUOTES ), true );
-		$this->assertCount( 2, $playlist );
-		$this->assertCount( 4, $this->get_stored_post_meta( 210, Plugin::PLAYLIST_META_KEY ) );
+		$this->assertStringNotContainsString( 'Download playlist', $html );
+		$this->assertCount( 1, $this->get_stored_post_meta( 210, Plugin::PLAYLIST_META_KEY ) );
 	}
 
 	/**

@@ -48,7 +48,10 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 		);
 		file_put_contents( $library . '/Song B/02-b.pdf', 'test' );
 		file_put_contents( $library . '/Song A/01-a.pdf', 'test' );
+		file_put_contents( $library . '/Song B/02-b.MP3', 'test' );
+		file_put_contents( $library . '/Song A/01-a.mp3', 'test' );
 		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$this->set_post_meta( 55, Plugin::PLAYLIST_META_KEY, array( 'https://example.test/old.pdf' ) );
 
 		$playlist = SongListPlaylist::get_or_update_playlist(
 			55,
@@ -69,12 +72,30 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 		);
 
 		$expected = array(
-			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song B' ), array( 'C%3A', 'Song%20B' ), ltrim( $library . '/Song B/02-b.pdf', '/' ) ),
-			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song A' ), array( 'C%3A', 'Song%20A' ), ltrim( $library . '/Song A/01-a.pdf', '/' ) ),
+			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song B' ), array( 'C%3A', 'Song%20B' ), ltrim( $library . '/Song B/02-b.MP3', '/' ) ),
+			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song A' ), array( 'C%3A', 'Song%20A' ), ltrim( $library . '/Song A/01-a.mp3', '/' ) ),
 		);
 
 		$this->assertSame( $expected, $playlist );
 		$this->assertSame( $expected, $this->get_stored_post_meta( 55, Plugin::PLAYLIST_META_KEY ) );
+	}
+
+	public function test_playlist_filters_url_paths_not_query_strings(): void {
+		$groups = array(
+			array(
+				'files' => array(
+					array( 'url' => '/tracks/tenor.MP3?download=1' ),
+					array( 'url' => '/tracks/baritone%2Emp3#track' ),
+					array( 'url' => '/tracks/score.pdf?name=audio.mp3' ),
+					array( 'url' => '/tracks/song.mp3.pdf' ),
+					array( 'url' => '/tracks/song.wav' ),
+				),
+			),
+		);
+		$this->assertSame(
+			array( '/tracks/tenor.MP3?download=1', '/tracks/baritone%2Emp3#track' ),
+			SongListPlaylist::get_playlist_urls_from_download_groups( $groups )
+		);
 	}
 
 	public function test_song_folder_url_preserves_one_trailing_slash_after_encoding(): void {
