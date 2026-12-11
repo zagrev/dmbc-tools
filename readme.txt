@@ -5,7 +5,7 @@ Tags: dmbc, tools
 Requires at least: 6.0
 Requires PHP: 8.0
 Tested up to: 6.8
-Stable tag: 1.2.9
+Stable tag: 1.2.10
 License: CC BY-NC-ND
 License URI: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.txt
 
@@ -55,6 +55,12 @@ When WooCommerce is active, log entries are forwarded through wc_get_logger(). O
 On individual song-list pages, members can toggle sorting by song name, ignoring leading "A", "An", and "The". Interleaved notes move with the following song, and turning sorting off restores the original order. Playlist downloads retain the original song-list order.
 
 Song-folder links on song list pages and in song list emails always end with a trailing slash, including links from previously saved lists.
+
+For members with a vocal part selected in their profile, song lists show all PDFs and files labelled for that part, including files in part-named subfolders. Playlists contain only MP3 files matching the selected part. With no part selected, all files are shown and playlists include all MP3s. This does not restrict access to the song library.
+
+Place downloaded playlists in the root of a local copy of the song library. Their entries are relative to that root.
+
+Members with a vocal part selected can download the playlist and matching MP3s together as a ZIP; extract the ZIP together to preserve the paths. ZIP downloads require the PHP ZIP extension.
 
 Song list editors can use Add New Song List above the song list table to open a blank list. Successful Publish Song List and Save Draft submissions return to the song list table with a confirmation message. The song list editor offers Publish Song List and Save Draft buttons. Save Draft creates or updates a draft; Publish Song List publishes the list and sends the normal song list email. Drafts appear with a Draft label in the song list table for editors, are not shown to other members, and do not send email. Drafts use the same title and rehearsal-item validation as published lists.
 

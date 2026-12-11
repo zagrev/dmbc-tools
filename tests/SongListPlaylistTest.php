@@ -37,7 +37,7 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 		}
 	}
 
-	public function test_get_or_update_playlist_stores_urls_in_song_list_order(): void {
+	public function test_get_or_update_playlist_stores_relative_paths_in_song_list_order(): void {
 		$library = $this->create_temp_directory();
 		$this->make_directory_tree(
 			$library,
@@ -48,7 +48,10 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 		);
 		file_put_contents( $library . '/Song B/02-b.pdf', 'test' );
 		file_put_contents( $library . '/Song A/01-a.pdf', 'test' );
+		file_put_contents( $library . '/Song B/02-b.MP3', 'test' );
+		file_put_contents( $library . '/Song A/01-a.mp3', 'test' );
 		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$this->set_post_meta( 55, Plugin::PLAYLIST_META_KEY, array( 'https://example.test/old.mp3' ) );
 
 		$playlist = SongListPlaylist::get_or_update_playlist(
 			55,
@@ -69,12 +72,30 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 		);
 
 		$expected = array(
-			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song B' ), array( 'C%3A', 'Song%20B' ), ltrim( $library . '/Song B/02-b.pdf', '/' ) ),
-			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song A' ), array( 'C%3A', 'Song%20A' ), ltrim( $library . '/Song A/01-a.pdf', '/' ) ),
+			'./Song B/02-b.MP3',
+			'./Song A/01-a.mp3',
 		);
 
 		$this->assertSame( $expected, $playlist );
 		$this->assertSame( $expected, $this->get_stored_post_meta( 55, Plugin::PLAYLIST_META_KEY ) );
+	}
+
+	public function test_playlist_filters_files_by_their_actual_path_extension(): void {
+		$groups = array(
+			array(
+				'files' => array(
+					array( 'library_relative_path' => 'tracks/tenor.MP3' ),
+					array( 'library_relative_path' => '#tracks/100% ready.mp3' ),
+					array( 'library_relative_path' => 'tracks/score.pdf' ),
+					array( 'library_relative_path' => 'tracks/song.mp3.pdf' ),
+					array( 'library_relative_path' => 'tracks/song.wav' ),
+				),
+			),
+		);
+		$this->assertSame(
+			array( './tracks/tenor.MP3', './#tracks/100% ready.mp3' ),
+			SongListPlaylist::get_playlist_paths_from_download_groups( $groups )
+		);
 	}
 
 	public function test_song_folder_url_preserves_one_trailing_slash_after_encoding(): void {
@@ -86,6 +107,24 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 				SongListPlaylist::get_song_folder_url( $path )
 			);
 		}
+	}
+
+	public function test_multiple_profile_parts_include_tracks_matching_any_selected_part(): void {
+		$library = $this->create_temp_directory();
+		$this->make_directory_tree( $library, array( 'Caroline' => array() ) );
+		file_put_contents( $library . '/Caroline/Caroline - No Bass - Tenor.mp3', 'test' );
+		file_put_contents( $library . '/Caroline/Caroline - Lead.mp3', 'test' );
+		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$GLOBALS['dmbc_test_state']['current_user'] = new WP_User( 42 );
+		$GLOBALS['dmbc_test_state']['user_meta'][42]['voice_part'] = array( 'Bass', 'Tenor' );
+
+		$playlist = SongListPlaylist::get_or_update_playlist(
+			55,
+			array( array( 'type' => SongList::TYPE_SONG, 'value' => 'Caroline' ) )
+		);
+		$this->assertCount( 1, $playlist );
+		$this->assertSame( './Caroline/Caroline - No Bass - Tenor.mp3', $playlist[0] );
+		$this->assertCount( 2, $this->get_stored_post_meta( 55, Plugin::PLAYLIST_META_KEY ) );
 	}
 
 	public function test_get_or_update_playlist_accepts_absolute_library_and_windows_style_song_paths(): void {
@@ -111,11 +150,16 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 			)
 		);
 
-		$expected = array(
-			'http://example.test/wp-content/' . str_replace( array( 'C:', 'Song C', 'Learning Tracks' ), array( 'C%3A', 'Song%20C', 'Learning%20Tracks' ), ltrim( $library . '/Song C/Learning Tracks/tenor.mp3', '/' ) ),
-		);
+		$expected = array( './Song C/Learning Tracks/tenor.mp3' );
 
 		$this->assertSame( $expected, $playlist );
 		$this->assertSame( $expected, $this->get_stored_post_meta( 66, Plugin::PLAYLIST_META_KEY ) );
+		$this->assertSame(
+			$expected,
+			SongListPlaylist::get_or_update_playlist(
+				66,
+				array( array( 'type' => SongList::TYPE_SONG, 'value' => $library . '/Song C/Learning Tracks' ) )
+			)
+		);
 	}
 }

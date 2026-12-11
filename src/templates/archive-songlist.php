@@ -26,7 +26,7 @@ $dmbc_is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_the
 	'dmbc-single-songlist',
 	plugin_dir_url( __FILE__ ) . 'single-songlist.js',
 	array(),
-	Plugin::VERSION,
+	Plugin::VERSION . '-relative-playlists',
 	true
 );
 
@@ -66,7 +66,7 @@ endif;
 					$songlist_id       = get_the_ID();
 					$rehearsal_date    = (string) get_post_meta( $songlist_id, Plugin::PERFORMANCE_DATE_META_KEY, true );
 					$items             = SongList::normalize_items( get_post_meta( $songlist_id, Plugin::SONGS_META_KEY, true ) );
-					$playlist_urls     = SongListPlaylist::get_or_update_playlist( $songlist_id, $items );
+					$playlist_paths    = SongListPlaylist::get_or_update_playlist( $songlist_id, $items );
 					$playlist_filename = sanitize_file_name( get_the_title() . '.m3u' );
 					?>
 					<li <?php post_class( 'dmbc-songlist-archive-item' ); ?>>
@@ -78,8 +78,8 @@ endif;
 								<span class="dmbc-songlist-archive-title"><?php echo esc_html( get_the_title() ); ?></span>
 							</span>
 						</a>
-						<?php if ( ! empty( $playlist_urls ) ) : ?>
-							<a class="dmbc-songlist-archive-playlist dmbc-songlist-playlist-download" href="#" download="<?php echo esc_attr( $playlist_filename ); ?>" data-playlist-urls="<?php echo esc_attr( wp_json_encode( $playlist_urls ) ); ?>">
+						<?php if ( ! empty( $playlist_paths ) ) : ?>
+							<a class="dmbc-songlist-archive-playlist dmbc-songlist-playlist-download" href="#" download="<?php echo esc_attr( $playlist_filename ); ?>" data-playlist-paths="<?php echo esc_attr( wp_json_encode( $playlist_paths ) ); ?>">
 								<?php esc_html_e( 'Download playlist', 'dmbc-tools' ); ?>
 							</a>
 						<?php endif; ?>
