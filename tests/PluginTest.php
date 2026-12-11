@@ -834,6 +834,27 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertFalse( str_ends_with( $folder_link[1], '//' ) );
 	}
 
+	public function test_songlist_sort_control_uses_song_names_and_preserves_saved_order(): void {
+		$this->set_post_meta(
+			209,
+			Plugin::SONGS_META_KEY,
+			array(
+				array( 'type' => 'note', 'value' => 'Before Zebra' ),
+				array( 'type' => 'song', 'value' => 'Archived Music/Zebra & Co' ),
+				array( 'type' => 'song', 'value' => 'Christmas/Alpha' ),
+			)
+		);
+		$html = Plugin::render_songlist_post( 209 );
+		$this->assertStringContainsString( 'class="dmbc-songlist-sort" hidden', $html );
+		$this->assertStringContainsString( 'class="dmbc-songlist-sort-toggle"', $html );
+		$this->assertStringContainsString( 'data-song-name="Zebra &amp; Co"', $html );
+		$this->assertStringContainsString( 'data-song-name="Alpha"', $html );
+		$this->assertLessThan( strpos( $html, 'data-song-name="Alpha"' ), strpos( $html, 'data-song-name="Zebra &amp; Co"' ) );
+
+		$this->set_post_meta( 209, Plugin::SONGS_META_KEY, array( array( 'type' => 'song', 'value' => 'Only Song' ) ) );
+		$this->assertStringNotContainsString( 'dmbc-songlist-sort-toggle', Plugin::render_songlist_post( 209 ) );
+	}
+
 	/**
 	 * Song-list shortcode stays empty outside song-list posts.
 	 *

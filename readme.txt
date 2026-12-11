@@ -52,6 +52,8 @@ When WooCommerce is active, log entries are forwarded through wc_get_logger(). O
 
 == Rehearsal song list forms ==
 
+On individual song-list pages, members can toggle sorting by song name, ignoring leading "A", "An", and "The". Interleaved notes move with the following song, and turning sorting off restores the original order. Playlist downloads retain the original song-list order.
+
 Song-folder links on song list pages and in song list emails always end with a trailing slash, including links from previously saved lists.
 
 Song list editors can use Add New Song List above the song list table to open a blank list. Successful Publish Song List and Save Draft submissions return to the song list table with a confirmation message. The song list editor offers Publish Song List and Save Draft buttons. Save Draft creates or updates a draft; Publish Song List publishes the list and sends the normal song list email. Drafts appear with a Draft label in the song list table for editors, are not shown to other members, and do not send email. Drafts use the same title and rehearsal-item validation as published lists.

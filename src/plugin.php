@@ -1450,11 +1450,18 @@ final class Plugin {
 
 		$playlist_file_urls = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
 		$playlist_filename  = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
+		$song_count         = count( array_filter( $items, static fn( array $item ): bool => SongList::TYPE_SONG === $item['type'] ) );
 
 		ob_start();
 		?>
 		<div class="dmbc-songlist-content">
 			<?php if ( ! empty( $items ) ) : ?>
+				<?php if ( $song_count > 1 ) : ?>
+					<label class="dmbc-songlist-sort" hidden>
+						<input type="checkbox" class="dmbc-songlist-sort-toggle">
+						<?php \esc_html_e( 'Sort songs by name', 'dmbc-tools' ); ?>
+					</label>
+				<?php endif; ?>
 				<ul class="dmbc-songlist-items">
 					<?php foreach ( $items as $item ) : ?>
 						<?php if ( SongList::TYPE_NOTE === $item['type'] ) : ?>
@@ -1465,7 +1472,7 @@ final class Plugin {
 							$song_url       = SongListPlaylist::get_song_folder_url( $song_path );
 							$download_group = $download_groups_by_song[ $song_path ] ?? null;
 							?>
-							<li class="dmbc-songlist-song">
+							<li class="dmbc-songlist-song" data-song-name="<?php echo \esc_attr( basename( rtrim( $song_path, '/' ) ) ); ?>">
 								<?php if ( ! empty( $download_group ) ) : ?>
 									<details class="dmbc-songlist-song-details">
 										<summary class="dmbc-songlist-song-summary"><?php echo \esc_html( $song_path ); ?></summary>
