@@ -19,5 +19,6 @@ $GLOBALS['dmbc_test_state'] = array(
 		),
 	),
 );
+file_put_contents( $argv[1] . '/Song A/score.pdf', 'score PDF' );
 $_GET = array( 'songlist_id' => '71', '_wpnonce' => 'test-nonce' );
 DmbcTools\SongListZip::download();

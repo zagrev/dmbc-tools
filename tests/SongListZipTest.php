@@ -16,6 +16,7 @@ final class SongListZipTest extends DmbcUnitTestBase {
 		$this->make_directory_tree( $library, array( 'Song A' => array() ) );
 		file_put_contents( $library . '/Song A/Song A - Bass.mp3', 'bass audio' );
 		file_put_contents( $library . '/Song A/Song A - Tenor.mp3', 'tenor audio' );
+		file_put_contents( $library . '/Song A/score.pdf', 'score PDF' );
 		$env = getenv();
 		$env['TEMP'] = $library;
 		$env['TMP']  = $library;
@@ -44,6 +45,7 @@ final class SongListZipTest extends DmbcUnitTestBase {
 		$this->assertTrue( $zip->open( $archive ) );
 		$this->assertSame( 'bass audio', $zip->getFromName( 'Song A/Song A - Bass.mp3' ) );
 		$this->assertFalse( $zip->locateName( 'Song A/Song A - Tenor.mp3' ) );
+		$this->assertSame( 'score PDF', $zip->getFromName( 'score.pdf' ) );
 		$this->assertSame( "#EXTM3U\n./Song A/Song A - Bass.mp3\n", $zip->getFromName( 'rehearsal.m3u' ) );
 		$zip->close();
 	}
@@ -64,18 +66,49 @@ final class SongListZipTest extends DmbcUnitTestBase {
 		$items  = array( array( 'type' => SongList::TYPE_SONG, 'value' => 'Song A' ) );
 		$groups = SongListPlaylist::filter_download_groups_by_voice_parts( SongListPlaylist::get_download_groups( $items ), array( 'bass' ) );
 		$paths  = SongListPlaylist::get_playlist_paths_from_download_groups( $groups );
+		$pdf_paths = array();
+		foreach ( $groups as $group ) {
+			foreach ( $group['files'] as $file ) {
+				if ( 'pdf' === strtolower( pathinfo( $file['library_relative_path'], PATHINFO_EXTENSION ) ) ) {
+					$pdf_paths[] = './' . $file['library_relative_path'];
+				}
+			}
+		}
 		$paths[] = $paths[0];
 		$archive = $library . '/test.zip';
-		SongListZip::create_archive( $archive, $paths, 'rehearsal.m3u' );
+		SongListZip::create_archive( $archive, $paths, 'rehearsal.m3u', $pdf_paths );
 
 		$zip = new ZipArchive();
 		$this->assertTrue( $zip->open( $archive ) );
-		$this->assertSame( 3, $zip->numFiles );
+		$this->assertSame( 4, $zip->numFiles );
 		$this->assertSame( 'bass', $zip->getFromName( 'Song A/Song A - Bass.mp3' ) );
 		$this->assertSame( 'guide', $zip->getFromName( 'Song A/Bass/guide.MP3' ) );
 		$this->assertFalse( $zip->locateName( 'Song A/Song A - Tenor.mp3' ) );
+		$this->assertSame( 'score', $zip->getFromName( 'score.pdf' ) );
 		$this->assertFalse( $zip->locateName( 'Song A/score.pdf' ) );
 		$this->assertSame( "#EXTM3U\n" . implode( "\n", $paths ) . "\n", $zip->getFromName( 'rehearsal.m3u' ) );
+		$zip->close();
+	}
+
+	public function test_duplicate_pdf_filenames_are_disambiguated_in_zip_root(): void {
+		if ( ! class_exists( ZipArchive::class ) ) {
+			$this->markTestSkipped( 'PHP ZIP extension is not available.' );
+		}
+
+		$library = $this->create_temp_directory();
+		$this->make_directory_tree( $library, array( 'Song A' => array(), 'Song B' => array() ) );
+		file_put_contents( $library . '/Song A/track.mp3', 'track' );
+		file_put_contents( $library . '/Song A/score.pdf', 'first score' );
+		file_put_contents( $library . '/Song B/score.pdf', 'second score' );
+		$this->set_option( Plugin::OPTION_SONGLIST_DIRECTORY, $library );
+		$archive = $library . '/test.zip';
+
+		SongListZip::create_archive( $archive, array( './Song A/track.mp3' ), 'rehearsal.m3u', array( './Song A/score.pdf', './Song B/score.pdf' ) );
+
+		$zip = new ZipArchive();
+		$this->assertTrue( $zip->open( $archive ) );
+		$this->assertSame( 'first score', $zip->getFromName( 'score.pdf' ) );
+		$this->assertSame( 'second score', $zip->getFromName( 'Song B - score.pdf' ) );
 		$zip->close();
 	}
 

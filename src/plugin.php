@@ -1456,12 +1456,11 @@ final class Plugin {
 			$download_groups_by_song[ $download_group['song'] ] = $download_group;
 		}
 
-		$playlist_filename  = \sanitize_file_name( \get_the_title( $songlist_id ) . '.m3u' );
-		$song_count         = count( array_filter( $items, static fn( array $item ): bool => SongList::TYPE_SONG === $item['type'] ) );
-		$can_access_zip    = $dmbc_is_member && \current_user_can( self::CAP_VIEW_SONGLISTS ) && \current_user_can( 'read_post', $songlist_id );
-		$has_voice_part    = ! empty( $voice_parts ) && ! in_array( '__invalid_voice_part__', $voice_parts, true );
-		$can_download_zip  = $can_access_zip && $has_voice_part && ! empty( $playlist_file_paths ) && class_exists( '\ZipArchive' );
-		$zip_url           = $can_download_zip
+		$song_count        = count( array_filter( $items, static fn( array $item ): bool => SongList::TYPE_SONG === $item['type'] ) );
+		$can_access_zip   = $dmbc_is_member && \current_user_can( self::CAP_VIEW_SONGLISTS ) && \current_user_can( 'read_post', $songlist_id );
+		$has_voice_part   = ! empty( $voice_parts ) && ! in_array( '__invalid_voice_part__', $voice_parts, true );
+		$can_download_zip = $can_access_zip && $has_voice_part && ! empty( $playlist_file_paths ) && class_exists( '\ZipArchive' );
+		$zip_url          = $can_download_zip
 			? \add_query_arg(
 				array(
 					'songlist_id' => $songlist_id,
@@ -1529,14 +1528,6 @@ final class Plugin {
 				</section>
 			<?php endif; ?>
 
-			<?php if ( ! empty( $playlist_file_paths ) ) : ?>
-				<p class="dmbc-songlist-playlist">
-					<a class="dmbc-songlist-playlist-download" href="#" download="<?php echo \esc_attr( $playlist_filename ); ?>"
-						data-playlist-paths="<?php echo \esc_attr( \wp_json_encode( $playlist_file_paths ) ); ?>">
-						<?php \esc_html_e( 'Download playlist', 'dmbc-tools' ); ?>
-					</a>
-				</p>
-			<?php endif; ?>
 			<?php if ( $dmbc_is_member ) : ?>
 				<p class="dmbc-songlist-zip">
 					<?php if ( $can_download_zip ) : ?>

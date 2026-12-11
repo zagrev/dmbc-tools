@@ -72,6 +72,16 @@ final class MailsterIntegration {
 
 		$logger = Plugin::instance()->logger();
 
+		$tables_available = self::mailster_tables_available();
+		if ( null === $tables_available ) {
+			$logger->error( 'Failed to check WP Mailster tables before member sync: ' . $wpdb->last_error );
+			return 0;
+		}
+		if ( ! $tables_available ) {
+			$logger->warn( 'WP Mailster tables are missing, skipping member sync.' );
+			return 0;
+		}
+
 		$group_id = self::find_group_id( self::mailstr_group_name() );
 		if ( 0 === $group_id ) {
 			$logger->error( 'WP Mailster group not found, skipping member sync: ' . self::mailstr_group_name() );
@@ -153,6 +163,35 @@ final class MailsterIntegration {
 		$logger->info( 'Removed ' . $removed . ' user(s) from the WP Mailster group: ' . self::mailstr_group_name() );
 
 		return $added;
+	}
+
+	/**
+	 * Check that both WP Mailster tables required by the sync are installed.
+	 *
+	 * @return bool|null Whether the tables are available, or null on a database error.
+	 */
+	private static function mailster_tables_available(): ?bool {
+		global $wpdb;
+
+		$tables = array(
+			$wpdb->prefix . 'mailster_groups',
+			$wpdb->prefix . 'mailster_group_users',
+		);
+
+		foreach ( $tables as $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WP Mailster has no table-availability API; the cron must check its custom tables before syncing.
+			$found_table = $wpdb->get_var(
+				$wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) )
+			);
+			if ( '' !== $wpdb->last_error ) {
+				return null;
+			}
+			if ( $table !== $found_table ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
