@@ -18,7 +18,7 @@ $dmbc_is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_the
 	'dmbc-single-songlist',
 	\plugin_dir_url( __FILE__ ) . 'single-songlist.css',
 	array(),
-	Plugin::VERSION
+	Plugin::VERSION . '-zip-download'
 );
 
 \wp_enqueue_script(

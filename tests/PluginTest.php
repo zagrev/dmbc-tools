@@ -866,6 +866,9 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringNotContainsString( 'Lead Me Home - Full Mix.mp3', $html );
 		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
 		$this->assertStringNotContainsString( 'Open song folder', $html );
+		$this->assertStringContainsString( 'action=dmbc_songlist_zip', $html );
+		$this->assertStringContainsString( 'songlist_id=208', $html );
+		$this->assertStringNotContainsString( 'disabled', $html );
 		$this->assertCount( 9, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
 		$this->assertSame( 1, preg_match( '/data-playlist-paths="([^"]+)"/', $html, $playlist_match ) );
 		$rendered_playlist = json_decode( html_entity_decode( $playlist_match[1], ENT_QUOTES ), true );
@@ -897,10 +900,18 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'Lead Me Home - Full Mix.mp3', $html );
 		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
 		$this->assertStringContainsString( 'Open song folder', $html );
+		$this->assertStringContainsString( 'type="button" disabled', $html );
+		$this->assertStringNotContainsString( 'action=dmbc_songlist_zip', $html );
 		$this->assertCount( 9, SongListPlaylist::get_or_update_playlist(
 			208,
 			array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) )
 		) );
+
+		$this->set_current_user_can( false );
+		$html = Plugin::render_songlist_post( 208 );
+		$this->assertStringContainsString( 'Open song folder', $html );
+		$this->assertStringContainsString( 'You do not have permission to download this song list.', $html );
+		$this->assertStringNotContainsString( 'action=dmbc_songlist_zip', $html );
 	}
 
 	public function test_song_without_matching_part_has_no_folder_link(): void {
@@ -934,7 +945,8 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'chart.PDF', $html );
 		$this->assertStringNotContainsString( 'Caroline - Tenor.mp3', $html );
 		$this->assertStringNotContainsString( 'Caroline.pdf.txt', $html );
-		$this->assertStringNotContainsString( 'Download playlist', $html );
+		$this->assertStringNotContainsString( 'data-playlist-paths=', $html );
+		$this->assertStringContainsString( 'No MP3 files match your vocal part.', $html );
 		$this->assertCount( 1, $this->get_stored_post_meta( 210, Plugin::PLAYLIST_META_KEY ) );
 	}
 

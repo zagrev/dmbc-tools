@@ -58,6 +58,8 @@ For members with a vocal part selected in their profile, song lists show all PDF
 
 Place downloaded playlists in the root of a local copy of the song library. Their entries are relative to that root.
 
+Members with a vocal part selected can download the playlist and matching MP3s together as a ZIP; extract the ZIP together to preserve the paths. ZIP downloads require the PHP ZIP extension.
+
 Song list editors can use Add New Song List above the song list table to open a blank list. Successful Publish Song List and Save Draft submissions return to the song list table with a confirmation message. The song list editor offers Publish Song List and Save Draft buttons. Save Draft creates or updates a draft; Publish Song List publishes the list and sends the normal song list email. Drafts appear with a Draft label in the song list table for editors, are not shown to other members, and do not send email. Drafts use the same title and rehearsal-item validation as published lists.
 
 Song list forms and edit/delete links include WordPress nonces. Create, update, and delete submissions verify the corresponding nonce before changing data. Invalid or expired submission nonces return an error; reload the page before trying again.

@@ -34,6 +34,9 @@ These song lists will be emailed to members when the lists are published.
 Song lists can be downloaded as standard music playlists containing only MP3 files.
 Place the downloaded playlist in the root of a local copy of the song library;
 its entries are paths relative to that root.
+Members with a vocal part selected can also download a ZIP containing the
+playlist and matching MP3s. Extract the ZIP together to preserve the paths.
+ZIP downloads require the PHP ZIP extension.
 For members with a `voice_part` selected in their profile, song lists show all
 PDFs and files labelled for that part, including files in part-named subfolders.
 Other unlabelled files, such as full mixes, are hidden. Playlists include only

@@ -478,6 +478,10 @@ if ( ! function_exists( 'admin_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'nocache_headers' ) ) {
+	function nocache_headers(): void {}
+}
+
 if ( ! function_exists( 'is_admin' ) ) {
 	function is_admin(): bool {
 		return $GLOBALS['dmbc_test_state']['is_admin'] ?? true;

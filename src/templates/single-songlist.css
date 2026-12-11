@@ -173,11 +173,13 @@
 	font-size: 0.95rem;
 }
 
-.dmbc-songlist-playlist {
+.dmbc-songlist-playlist,
+.dmbc-songlist-zip {
 	margin: 2rem 0 0;
 }
 
-.dmbc-songlist-playlist-download {
+.dmbc-songlist-playlist-download,
+.dmbc-songlist-zip-download {
 	display: inline-block;
 	padding: 0.75rem 1rem;
 	border: 1px solid #2b5d8c;
@@ -189,10 +191,17 @@
 }
 
 .dmbc-songlist-playlist-download:hover,
-.dmbc-songlist-playlist-download:focus {
+.dmbc-songlist-playlist-download:focus,
+.dmbc-songlist-zip-download:hover:not(:disabled),
+.dmbc-songlist-zip-download:focus:not(:disabled) {
 	background: #21496f;
 	color: #fff;
 	text-decoration: underline;
+}
+
+.dmbc-songlist-zip-download:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
 }
 
 @media (max-width: 600px) {
