@@ -38,7 +38,7 @@
 	margin: 0;
 	border: 1px solid #65727c;
 	border-radius: 999px;
-	background: #65727c;
+	background: transparent;
 	box-shadow: none;
 	cursor: pointer;
 }
@@ -50,7 +50,7 @@
 	height: 1rem;
 	margin: 0;
 	border-radius: 50%;
-	background: #fff;
+	background: #65727c;
 	transform: translateX(-0.6rem);
 }
 
@@ -61,6 +61,7 @@
 
 .dmbc-songlist-sort input.dmbc-songlist-sort-toggle:checked::before {
 	content: "";
+	background: #fff;
 	transform: translateX(0.6rem);
 }
 
