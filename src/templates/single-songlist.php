@@ -25,7 +25,7 @@ $dmbc_is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_the
 	'dmbc-single-songlist',
 	\plugin_dir_url( __FILE__ ) . 'single-songlist.js',
 	array(),
-	Plugin::VERSION,
+	Plugin::VERSION . '-relative-playlists',
 	true
 );
 

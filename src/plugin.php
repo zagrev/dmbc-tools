@@ -1438,15 +1438,15 @@ final class Plugin {
 	 * @return string Song-list HTML.
 	 */
 	public static function render_songlist_post( int $songlist_id ): string {
-		$dmbc_is_member     = SongListPlaylist::current_user_is_member();
-		$items              = SongList::normalize_items( \get_post_meta( $songlist_id, self::SONGS_META_KEY, true ) );
-		$notes              = (string) \get_post_meta( $songlist_id, self::NOTES_META_KEY, true );
-		$download_groups    = $dmbc_is_member ? SongListPlaylist::get_download_groups( $items ) : array();
-		$playlist_file_urls = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
-		$voice_parts        = $dmbc_is_member ? SongListPlaylist::get_current_voice_parts() : array();
+		$dmbc_is_member      = SongListPlaylist::current_user_is_member();
+		$items               = SongList::normalize_items( \get_post_meta( $songlist_id, self::SONGS_META_KEY, true ) );
+		$notes               = (string) \get_post_meta( $songlist_id, self::NOTES_META_KEY, true );
+		$download_groups     = $dmbc_is_member ? SongListPlaylist::get_download_groups( $items ) : array();
+		$playlist_file_paths = $dmbc_is_member ? SongListPlaylist::get_or_update_playlist_from_download_groups( $songlist_id, $download_groups ) : array();
+		$voice_parts         = $dmbc_is_member ? SongListPlaylist::get_current_voice_parts() : array();
 		if ( ! empty( $voice_parts ) ) {
-			$download_groups    = SongListPlaylist::filter_download_groups_by_voice_parts( $download_groups, $voice_parts );
-			$playlist_file_urls = SongListPlaylist::get_playlist_urls_from_download_groups( $download_groups );
+			$download_groups     = SongListPlaylist::filter_download_groups_by_voice_parts( $download_groups, $voice_parts );
+			$playlist_file_paths = SongListPlaylist::get_playlist_paths_from_download_groups( $download_groups );
 		}
 		$download_groups_by_song = array();
 
@@ -1508,10 +1508,10 @@ final class Plugin {
 				</section>
 			<?php endif; ?>
 
-			<?php if ( ! empty( $playlist_file_urls ) ) : ?>
+			<?php if ( ! empty( $playlist_file_paths ) ) : ?>
 				<p class="dmbc-songlist-playlist">
 					<a class="dmbc-songlist-playlist-download" href="#" download="<?php echo \esc_attr( $playlist_filename ); ?>"
-						data-playlist-urls="<?php echo \esc_attr( \wp_json_encode( $playlist_file_urls ) ); ?>">
+						data-playlist-paths="<?php echo \esc_attr( \wp_json_encode( $playlist_file_paths ) ); ?>">
 						<?php \esc_html_e( 'Download playlist', 'dmbc-tools' ); ?>
 					</a>
 				</p>

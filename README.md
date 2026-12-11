@@ -32,6 +32,8 @@ The order of the songs may be adjusted and notes can be added interleaved with t
 Song lists are lists of music from the learning track library providing members with easy access directly to the learning tracks without having to manually traverse the directory structure for the songs.
 These song lists will be emailed to members when the lists are published.
 Song lists can be downloaded as standard music playlists containing only MP3 files.
+Place the downloaded playlist in the root of a local copy of the song library;
+its entries are paths relative to that root.
 For members with a `voice_part` selected in their profile, song lists show all
 PDFs and files labelled for that part, including files in part-named subfolders.
 Other unlabelled files, such as full mixes, are hidden. Playlists include only

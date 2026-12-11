@@ -867,10 +867,10 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'Lead Me Home.pdf', $html );
 		$this->assertStringNotContainsString( 'Open song folder', $html );
 		$this->assertCount( 9, $this->get_stored_post_meta( 208, Plugin::PLAYLIST_META_KEY ) );
-		$this->assertSame( 1, preg_match( '/data-playlist-urls="([^"]+)"/', $html, $playlist_match ) );
+		$this->assertSame( 1, preg_match( '/data-playlist-paths="([^"]+)"/', $html, $playlist_match ) );
 		$rendered_playlist = json_decode( html_entity_decode( $playlist_match[1], ENT_QUOTES ), true );
 		$this->assertCount( 1, $rendered_playlist );
-		$this->assertStringEndsWith( 'Lead%20Me%20Home%20-%20Bass.mp3', $rendered_playlist[0] );
+		$this->assertSame( './Lead Me Home/Lead Me Home - Bass.mp3', $rendered_playlist[0] );
 		$this->assertCount( 1, SongListPlaylist::get_or_update_playlist(
 			208,
 			array( array( 'type' => 'song', 'value' => 'Lead Me Home' ) )

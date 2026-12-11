@@ -56,6 +56,8 @@ Song-folder links on song list pages and in song list emails always end with a t
 
 For members with a vocal part selected in their profile, song lists show all PDFs and files labelled for that part, including files in part-named subfolders. Playlists contain only MP3 files matching the selected part. With no part selected, all files are shown and playlists include all MP3s. This does not restrict access to the song library.
 
+Place downloaded playlists in the root of a local copy of the song library. Their entries are relative to that root.
+
 Song list editors can use Add New Song List above the song list table to open a blank list. Successful Publish Song List and Save Draft submissions return to the song list table with a confirmation message. The song list editor offers Publish Song List and Save Draft buttons. Save Draft creates or updates a draft; Publish Song List publishes the list and sends the normal song list email. Drafts appear with a Draft label in the song list table for editors, are not shown to other members, and do not send email. Drafts use the same title and rehearsal-item validation as published lists.
 
 Song list forms and edit/delete links include WordPress nonces. Create, update, and delete submissions verify the corresponding nonce before changing data. Invalid or expired submission nonces return an error; reload the page before trying again.

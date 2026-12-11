@@ -34,7 +34,7 @@ final class SongListPlaylist {
 	 * Get download groups for the ordered song items.
 	 *
 	 * @param array<int, array{type: string, value: string}> $items Song-list items.
-	 * @return array<int, array{song: string, folder_url: string, files: array<int, array{name: string, url: string, relative_path: string}>}>
+	 * @return array<int, array{song: string, folder_url: string, files: array<int, array{name: string, url: string, relative_path: string, library_relative_path: string}>}>
 	 */
 	public static function get_download_groups( array $items ): array {
 		$song_library_dir = rtrim( self::get_song_library_directory(), '/' );
@@ -66,9 +66,10 @@ final class SongListPlaylist {
 
 				$file_path = self::normalize_path( $file->getPathname() );
 				$files[]   = array(
-					'name'          => basename( $file_path ),
-					'url'           => self::make_content_relative_url( self::relative_to_content( $file_path ) ),
-					'relative_path' => substr( $file_path, strlen( $folder_path ) + 1 ),
+					'name'                  => basename( $file_path ),
+					'url'                   => self::make_content_relative_url( self::relative_to_content( $file_path ) ),
+					'relative_path'         => substr( $file_path, strlen( $folder_path ) + 1 ),
+					'library_relative_path' => substr( $file_path, strlen( $song_library_dir ) + 1 ),
 				);
 			}
 
@@ -214,18 +215,18 @@ final class SongListPlaylist {
 			return $playlist;
 		}
 
-		return self::get_playlist_urls_from_download_groups( self::filter_download_groups_by_voice_parts( $download_groups, $parts ) );
+		return self::get_playlist_paths_from_download_groups( self::filter_download_groups_by_voice_parts( $download_groups, $parts ) );
 	}
 
 	/**
 	 * Get an ordered playlist from download groups, refreshing stored metadata when needed.
 	 *
-	 * @param int                                                      $songlist_id Song-list post ID.
-	 * @param array<int, array{files: array<int, array{url: string}>}> $download_groups Download groups.
+	 * @param int                                                                        $songlist_id Song-list post ID.
+	 * @param array<int, array{files: array<int, array{library_relative_path: string}>}> $download_groups Download groups.
 	 * @return string[]
 	 */
 	public static function get_or_update_playlist_from_download_groups( int $songlist_id, array $download_groups ): array {
-		$generated_playlist = self::get_playlist_urls_from_download_groups( $download_groups );
+		$generated_playlist = self::get_playlist_paths_from_download_groups( $download_groups );
 		$stored_playlist    = \get_post_meta( $songlist_id, Plugin::PLAYLIST_META_KEY, true );
 
 		if ( ! is_array( $stored_playlist ) ) {
@@ -241,24 +242,24 @@ final class SongListPlaylist {
 	}
 
 	/**
-	 * Flatten download groups into MP3 playlist URLs in song-list order.
+	 * Flatten download groups into library-relative MP3 paths in song-list order.
 	 *
-	 * @param array<int, array{files: array<int, array{url: string}>}> $download_groups Download groups.
+	 * @param array<int, array{files: array<int, array{library_relative_path: string}>}> $download_groups Download groups.
 	 * @return string[]
 	 */
-	public static function get_playlist_urls_from_download_groups( array $download_groups ): array {
-		$playlist_urls = array();
+	public static function get_playlist_paths_from_download_groups( array $download_groups ): array {
+		$playlist_paths = array();
 
 		foreach ( $download_groups as $download_group ) {
 			foreach ( $download_group['files'] as $download_file ) {
-				$path = \wp_parse_url( $download_file['url'], PHP_URL_PATH );
-				if ( is_string( $path ) && 'mp3' === strtolower( pathinfo( rawurldecode( $path ), PATHINFO_EXTENSION ) ) ) {
-					$playlist_urls[] = $download_file['url'];
+				$path = $download_file['library_relative_path'];
+				if ( 'mp3' === strtolower( pathinfo( $path, PATHINFO_EXTENSION ) ) ) {
+					$playlist_paths[] = './' . $path;
 				}
 			}
 		}
 
-		return $playlist_urls;
+		return $playlist_paths;
 	}
 
 	/**

@@ -1,23 +1,22 @@
 document.addEventListener('DOMContentLoaded', () => {
 	document.querySelectorAll('.dmbc-songlist-playlist-download').forEach((link) => {
-		const rawUrls = link.dataset.playlistUrls;
-		if (!rawUrls) {
+		const rawPaths = link.dataset.playlistPaths;
+		if (!rawPaths) {
 			return;
 		}
 
-		let urls;
+		let paths;
 		try {
-			urls = JSON.parse(rawUrls);
+			paths = JSON.parse(rawPaths);
 		} catch (_error) {
 			return;
 		}
 
-		if (!Array.isArray(urls) || urls.length === 0) {
+		if (!Array.isArray(paths) || paths.length === 0) {
 			return;
 		}
 
-		const playlistUrls = urls.map((url) => new URL(url, window.location.origin).href);
-		const playlist = ['#EXTM3U', ...playlistUrls].join('\n') + '\n';
+		const playlist = ['#EXTM3U', ...paths].join('\n') + '\n';
 		const blob = new Blob([playlist], { type: 'audio/x-mpegurl;charset=utf-8' });
 		link.href = URL.createObjectURL(blob);
 	});
