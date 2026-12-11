@@ -13,6 +13,10 @@ final class MailsterIntegrationTest extends DmbcUnitTestBase {
 		$GLOBALS['dmbc_test_state']['wpdb_var'] = null;
 		$GLOBALS['dmbc_test_state']['wpdb_col'] = array();
 		$GLOBALS['dmbc_test_state']['wpdb_deletes'] = array();
+		$GLOBALS['dmbc_test_state']['wpdb_existing_tables'] = array(
+			'wp_mailster_groups',
+			'wp_mailster_group_users',
+		);
 	}
 
 	/** Register the users returned by get_users() with the ID field. */
@@ -33,6 +37,38 @@ final class MailsterIntegrationTest extends DmbcUnitTestBase {
 		$this->set_member_users( 5 );
 
 		$this->assertSame( 0, MailsterIntegration::sync_members_to_group() );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_inserts'] );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_deletes'] );
+	}
+
+	/**
+	 * Missing Mailster tables skip the sync before querying group data or writing.
+	 *
+	 * @covers \DmbcTools\MailsterIntegration::sync_members_to_group
+	 */
+	public function test_sync_skips_when_mailster_tables_are_missing(): void {
+		$GLOBALS['dmbc_test_state']['wpdb_existing_tables'] = array();
+		$this->set_member_users( 5 );
+
+		$this->assertSame( 0, MailsterIntegration::sync_members_to_group() );
+		$this->assertCount( 1, $GLOBALS['dmbc_test_state']['wpdb_get_var'] );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_get_col'] ?? array() );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_inserts'] );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_deletes'] );
+	}
+
+	/**
+	 * A missing membership table also skips before looking up or changing group members.
+	 *
+	 * @covers \DmbcTools\MailsterIntegration::sync_members_to_group
+	 */
+	public function test_sync_skips_when_mailster_membership_table_is_missing(): void {
+		$GLOBALS['dmbc_test_state']['wpdb_existing_tables'] = array( 'wp_mailster_groups' );
+		$this->set_member_users( 5 );
+
+		$this->assertSame( 0, MailsterIntegration::sync_members_to_group() );
+		$this->assertCount( 2, $GLOBALS['dmbc_test_state']['wpdb_get_var'] );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_get_col'] ?? array() );
 		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_inserts'] );
 		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['wpdb_deletes'] );
 	}

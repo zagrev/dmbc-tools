@@ -280,8 +280,24 @@ if ( ! class_exists( 'Dmbc_Test_Wpdb' ) ) {
 
 		public function get_var( string $query = '', $x = 0, $y = 0 ) {
 			$GLOBALS['dmbc_test_state']['wpdb_get_var'][] = compact( 'query' );
+			if ( 'SHOW TABLES LIKE %s' === $query ) {
+				$prepared_query = end( $GLOBALS['dmbc_test_state']['wpdb_prepare'] );
+				$table_pattern  = $prepared_query['args'][0] ?? '';
+				foreach ( $GLOBALS['dmbc_test_state']['wpdb_existing_tables'] ?? array() as $table ) {
+					if ( $this->esc_like( $table ) === $table_pattern ) {
+						$this->last_error = '';
+						return $table;
+					}
+				}
+				$this->last_error = '';
+				return null;
+			}
 			$this->last_error = '';
 			return $GLOBALS['dmbc_test_state']['wpdb_var'] ?? null;
+		}
+
+		public function esc_like( string $text ): string {
+			return addcslashes( $text, '_%\\' );
 		}
 
 		public function get_col( string $query = '', $x = 0 ) {
