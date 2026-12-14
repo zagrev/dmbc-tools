@@ -5,6 +5,10 @@ DMBC Tools is a home for small, reusable integrations and utilities used by the 
 
 ## Features
 
+### Web and email links
+
+Rendered post content and song-list pages use root-relative links for URLs on this site's host. External links remain unchanged. Member updates, song lists, and ticket/donation confirmation emails use absolute URLs for links, image sources, and video posters; relative links resolve against the source post's permalink (or the site homepage for emails without a source post). Saved post content is not modified.
+
 ### Membership roles
 
 A chorus member may be a Member, a Director, or a Board Member.
@@ -34,6 +38,9 @@ leading "A", "An", and "The"; notes move with the following song. Turning it off
 restores the original order. Playlist downloads retain the original song-list order.
 Song lists are lists of music from the learning track library providing members with easy access directly to the learning tracks without having to manually traverse the directory structure for the songs.
 These song lists will be emailed to members when the lists are published.
+The first link in each song-list email downloads the playlist and music ZIP.
+It prompts recipients to log in if needed and uses their profile's vocal part,
+with the same permissions and download requirements as the website.
 Members with a vocal part selected can also download a ZIP containing the
 playlist, matching MP3s, and matching PDFs at the ZIP root. Extract the ZIP
 together to preserve the playlist paths.
@@ -184,3 +191,7 @@ The displayed count and total cover only donations within the selected range.
 Create a WordPress post titled "Donation Confirmation Email" to enable confirmation emails.
 Notifications without SaleItems receive a single Donation line item.
 The configured plugin email recipient is copied. Missing templates and delivery failures are logged; donations remain recorded.
+
+## Running tests
+
+Run `composer test` inside the installed plugin directory. URL-formatting tests load the installed WordPress HTML parser and URL resolver without bootstrapping the site. For a checkout outside `wp-content/plugins`, set `WP_CORE_DIR` to a WordPress 7.1 installation before running tests. CI supplies WordPress through `wp-env`.

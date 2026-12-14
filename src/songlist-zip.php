@@ -19,6 +19,34 @@ if ( ! \defined( 'ABSPATH' ) ) {
  */
 final class SongListZip {
 	/**
+	 * Exchange a shared email link for a download nonce belonging to the recipient.
+	 *
+	 * @return void
+	 */
+	public static function redirect_email_download(): void {
+		\auth_redirect();
+		\nocache_headers();
+
+		// Email links cannot carry the sender's user-specific, expiring nonce.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The authenticated download endpoint validates a fresh recipient nonce and permissions.
+		$id = isset( $_GET['songlist_id'] ) && is_string( $_GET['songlist_id'] ) ? \sanitize_text_field( \wp_unslash( $_GET['songlist_id'] ) ) : '';
+		if ( ! ctype_digit( $id ) || 0 === (int) $id ) {
+			\wp_die( \esc_html__( 'Invalid download request. Please reload the song list.', 'dmbc-tools' ), '', array( 'response' => 403 ) );
+		}
+
+		\wp_safe_redirect(
+			\add_query_arg(
+				array(
+					'songlist_id' => (int) $id,
+					'_wpnonce'    => \wp_create_nonce( 'dmbc_songlist_zip_' . (int) $id ),
+				),
+				\admin_url( 'admin-post.php?action=dmbc_songlist_zip' )
+			)
+		);
+		exit;
+	}
+
+	/**
 	 * Handle a ZIP download request.
 	 *
 	 * @return void

@@ -187,7 +187,7 @@ class SongListView {
 
 		ob_start();
 		require __DIR__ . '/templates/admin/song-list-view-page.php';
-		return ob_get_clean();
+		return PostLinks::for_web( ob_get_clean() );
 	}
 
 	/**
@@ -443,10 +443,14 @@ class SongListView {
 		$items             = SongList::normalize_items( \get_post_meta( $song_list_id, Plugin::SONGS_META_KEY, true ) );
 		$notes             = \apply_filters( 'the_content', $song_list->post_content );
 		$song_library_path = $this->convert_full_path_to_relative( WP_CONTENT_DIR, $this->settings->get_song_library_directory_path() );
+		$zip_url           = \add_query_arg(
+			array( 'songlist_id' => $song_list_id ),
+			\admin_url( 'admin-post.php?action=dmbc_songlist_email_zip' )
+		);
 
 		ob_start();
 		require __DIR__ . '/templates/song-list-email.php';
-		$message = ob_get_clean();
+		$message = PostLinks::for_email( ob_get_clean(), \get_permalink( $song_list ) );
 
 		return $this->mailer->send_email( $subject, $message, $roles );
 	}

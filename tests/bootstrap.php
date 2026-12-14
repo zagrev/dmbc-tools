@@ -21,6 +21,24 @@ if ( ! defined( 'OBJECT' ) ) {
 	define( 'OBJECT', 'OBJECT' );
 }
 
+$dmbc_wordpress_root = getenv( 'WP_CORE_DIR' ) ?: dirname( __DIR__, 4 );
+require_once $dmbc_wordpress_root . '/wp-includes/Requests/src/Autoload.php';
+\WpOrg\Requests\Autoload::register();
+require_once $dmbc_wordpress_root . '/wp-includes/class-wp-http.php';
+require_once $dmbc_wordpress_root . '/wp-includes/class-wp-token-map.php';
+require_once $dmbc_wordpress_root . '/wp-includes/utf8.php';
+foreach ( array(
+	'html5-named-character-references.php',
+	'class-wp-html-attribute-token.php',
+	'class-wp-html-span.php',
+	'class-wp-html-doctype-info.php',
+	'class-wp-html-text-replacement.php',
+	'class-wp-html-decoder.php',
+	'class-wp-html-tag-processor.php',
+) as $dmbc_html_file ) {
+	require_once $dmbc_wordpress_root . '/wp-includes/html-api/' . $dmbc_html_file;
+}
+
 require_once dirname( __DIR__ ) . '/src/plugin.php';
 
 // Fixture layout shared by tests that rely on the default WP_CONTENT_DIR / song library location.

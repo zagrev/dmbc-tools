@@ -15,6 +15,8 @@ if ( ! \defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/post-links.php';
+
 /**
  * Sends plugin emails through wp_mail().
  */
@@ -44,6 +46,7 @@ class Mailer {
 	 * @return array<string> The recipients who were emailed.
 	 */
 	public function send_email( string $subject, string $message, array|null $roles = null ): array {
+		$message      = PostLinks::for_email( $message );
 		$roles        = null === $roles ? $this->settings->get_song_list_recipient_roles() : (array) $roles;
 		$users        = (array) \get_users( array( 'role__in' => $roles ) );
 		$emails       = array_map(
@@ -145,6 +148,7 @@ class Mailer {
 			array( $ticket_data['name'] ?? '', number_format( $ticket_data['total'] ?? '', 2 ), $ticket_data['tx_date'] ?? '' ),
 			$message
 		);
+		$message = PostLinks::for_email( $message, \get_permalink( $template_post ) );
 
 		$cc = 'Cc: ' . $this->settings->get_email_recipient();
 		if ( ! \wp_mail( $to, $subject, $message, array( $cc, 'Content-Type: text/html; charset=UTF-8' ) ) ) {

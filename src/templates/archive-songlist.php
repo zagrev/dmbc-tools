@@ -69,7 +69,7 @@ endif;
 					SongListPlaylist::get_or_update_playlist( $songlist_id, $items );
 					?>
 					<li <?php post_class( 'dmbc-songlist-archive-item' ); ?>>
-						<a class="dmbc-songlist-archive-entry" href="<?php echo esc_url( get_permalink() ); ?>">
+						<a class="dmbc-songlist-archive-entry" href="<?php echo esc_url( \DmbcTools\PostLinks::format_url( get_permalink(), false, home_url( '/' ) ) ); ?>">
 							<span class="dmbc-songlist-archive-link">
 								<?php if ( ! empty( $rehearsal_date ) ) : ?>
 									<time class="dmbc-songlist-archive-date" datetime="<?php echo esc_attr( $rehearsal_date ); ?>"><?php echo esc_html( $rehearsal_date ); ?></time>

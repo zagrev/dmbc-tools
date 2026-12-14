@@ -510,6 +510,18 @@ if ( ! function_exists( 'get_permalink' ) ) {
 	}
 }
 
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url( string $path = '' ): string {
+		return ( $GLOBALS['dmbc_test_state']['home_url'] ?? 'http://example.test' ) . $path;
+	}
+}
+
+if ( ! function_exists( 'wp_make_link_relative' ) ) {
+	function wp_make_link_relative( string $url ): string {
+		return preg_replace( '|^(https?:)?//[^/]+(/?.*)|i', '$2', $url );
+	}
+}
+
 if ( ! function_exists( 'get_stylesheet' ) ) {
 	function get_stylesheet(): string {
 		return 'dmbc-tools';
@@ -599,7 +611,13 @@ if ( ! function_exists( 'get_song_library_directory_path' ) ) {
 
 if ( ! function_exists( 'esc_url' ) ) {
 	function esc_url( string $url ): string {
-		return $url;
+		return htmlspecialchars( $url, ENT_QUOTES, 'UTF-8', false );
+	}
+}
+
+if ( ! function_exists( 'wp_kses_uri_attributes' ) ) {
+	function wp_kses_uri_attributes(): array {
+		return array( 'href', 'src', 'poster' );
 	}
 }
 
@@ -1295,6 +1313,13 @@ if (!function_exists('wp_safe_redirect')) {
 	function wp_safe_redirect( $location, $status = 302 ) {
 		$GLOBALS['dmbc_test_state']['redirects'][] = compact( 'location', 'status' );
 		return true;
+	}
+}
+if ( ! function_exists( 'auth_redirect' ) ) {
+	function auth_redirect(): void {
+		if ( ! is_user_logged_in() ) {
+			throw new RuntimeException( 'Login required' );
+		}
 	}
 }
 if (!function_exists('wp_update_post')) {

@@ -13,7 +13,7 @@ final class MailerTest extends DmbcUnitTestBase {
 		$post->post_type = 'post';
 		$post->post_status = 'publish';
 		$post->post_title = 'Custom Confirmation';
-		$post->post_content = 'Thanks {{CustomerName}} for {{PurchaseAmount}}.';
+		$post->post_content = 'Thanks {{CustomerName}} for {{PurchaseAmount}}. <a href="/members/">Members</a>';
 		$GLOBALS['dmbc_test_state']['posts'][73] = $post;
 		foreach ( array(
 			'Ticket Purchase Confirmation Email' => Plugin::OPTION_TICKET_EMAIL_TEMPLATE,
@@ -25,7 +25,7 @@ final class MailerTest extends DmbcUnitTestBase {
 		$this->assertCount( 2, $GLOBALS['dmbc_test_state']['mail_calls'] );
 		foreach ( $GLOBALS['dmbc_test_state']['mail_calls'] as $mail ) {
 			$this->assertSame( 'Custom Confirmation', $mail['subject'] );
-			$this->assertSame( 'Thanks Donor for 50.00.', $mail['message'] );
+			$this->assertSame( 'Thanks Donor for 50.00. <a href="http://example.test/members/">Members</a>', $mail['message'] );
 		}
 		$post->post_status = 'draft';
 		$this->make_mailer()->send_email_using_template( 'Donation Confirmation Email', array( 'transaction_id' => 'tx-74', 'email' => 'customer@example.com' ) );

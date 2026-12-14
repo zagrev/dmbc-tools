@@ -146,7 +146,7 @@ final class SongListViewTest extends DmbcUnitTestBase {
 		$html = $this->make_view()->render_song_list_view_page( $post->ID );
 
 		$this->assertStringContainsString( '>Song A</a>', $html );
-		$this->assertStringContainsString( 'http://example.test/wp-content/', $html );
+		$this->assertStringContainsString( 'href="/wp-content/', $html );
 		$this->assertStringContainsString( 'Ten-minute break', $html );
 		$this->assertStringNotContainsString( '>Ten-minute break</a>', $html );
 	}
@@ -588,6 +588,7 @@ final class SongListViewTest extends DmbcUnitTestBase {
 
 	public function test_song_list_email_matches_the_web_page_items_and_preserves_notes(): void {
 		$post = $this->make_post();
+		$post->post_content .= ' <a href="/members/">Member resources</a>';
 		$GLOBALS['dmbc_test_state']['logged_in'] = false;
 		$GLOBALS['dmbc_test_state']['users'] = array(
 			(object) array( 'user_email' => 'member@example.com', 'role' => 'um_member' ),
@@ -612,12 +613,20 @@ final class SongListViewTest extends DmbcUnitTestBase {
 		$this->assertContains( 'Bcc: member@example.com', $mail['headers'] );
 		$this->assertContains( 'Content-Type: text/html; charset=UTF-8', $mail['headers'] );
 		$this->assertStringContainsString( 'September rehearsal for 2026-09-02', $mail['message'] );
+		$links = new WP_HTML_Tag_Processor( $mail['message'] );
+		$this->assertTrue( $links->next_tag( 'A' ) );
+		$this->assertSame(
+			'http://example.test/wp-admin/admin-post.php?action=dmbc_songlist_email_zip&songlist_id=' . $post->ID,
+			$links->get_attribute( 'href' )
+		);
+		$this->assertStringContainsString( '>Download playlist and music (ZIP)</a>', $mail['message'] );
 		$this->assertStringContainsString( 'Rehearsal items', $mail['message'] );
 		$this->assertStringContainsString( '>Song A</a>', $mail['message'] );
 		$this->assertStringContainsString( 'href="http://example.test/wp-content/', $mail['message'] );
 		$this->assertStringContainsString( 'Ten-minute break &lt;strong&gt;rest&lt;/strong&gt;', $mail['message'] );
 		$this->assertStringNotContainsString( 'Ten-minute break <strong>', $mail['message'] );
 		$this->assertStringContainsString( 'Start with warmups.', $mail['message'] );
+		$this->assertStringContainsString( 'href="http://example.test/members/"', $mail['message'] );
 		$this->assertLessThan( strpos( $mail['message'], 'Ten-minute break' ), strpos( $mail['message'], '>Song A</a>' ) );
 		$this->assertLessThan( strpos( $mail['message'], '>Song B</a>' ), strpos( $mail['message'], 'Ten-minute break' ) );
 		$this->assertStringNotContainsString( 'Please log in', $mail['message'] );

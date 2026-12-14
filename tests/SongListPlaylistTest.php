@@ -103,7 +103,7 @@ final class SongListPlaylistTest extends DmbcUnitTestBase {
 
 		foreach ( array( 'Song A', 'Song A/', 'Song A\\' ) as $path ) {
 			$this->assertSame(
-				content_url( 'dmbc-song-library/Song%20A/' ),
+				'/wp-content/dmbc-song-library/Song%20A/',
 				SongListPlaylist::get_song_folder_url( $path )
 			);
 		}
