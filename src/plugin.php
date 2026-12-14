@@ -23,6 +23,7 @@ require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/deluxe-cc-transaction.php';
 require_once __DIR__ . '/acf-integration.php';
 require_once __DIR__ . '/mailster-integration.php';
+require_once __DIR__ . '/simple-history-integration.php';
 require_once __DIR__ . '/logger.php';
 require_once __DIR__ . '/member-update-email.php';
 require_once __DIR__ . '/mailserver-proxy.php';
@@ -204,6 +205,8 @@ final class Plugin {
 		\add_action( 'admin_menu', array( $this, 'register_admin' ) );
 		\add_action( 'admin_menu', array( $this, 'unregister_old_post_types' ), 99 );
 		\add_shortcode( 'dmbc_songlist', array( $this, 'render_songlist_shortcode' ) );
+		\add_filter( 'manage_users_columns', array( SimpleHistoryIntegration::class, 'add_user_column' ) );
+		\add_filter( 'manage_users_custom_column', array( SimpleHistoryIntegration::class, 'render_user_column' ), 10, 3 );
 
 		\add_action( 'add_meta_boxes', array( $this, 'add_songlist_meta_box' ) );
 		\add_action( 'save_post_' . self::SONGLIST_POST_TYPE, array( $this, 'save_songlist_meta' ) );

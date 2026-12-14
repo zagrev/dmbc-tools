@@ -986,7 +986,8 @@ if ( ! function_exists( 'current_time' ) ) {
 
 if ( ! function_exists( 'wp_date' ) ) {
 	function wp_date( string $format, $timestamp = null, $timezone = null ): string {
-		return '2026-09-02 00:00:00';
+		$GLOBALS['dmbc_test_state']['wp_date_calls'][] = compact( 'format', 'timestamp', 'timezone' );
+		return $GLOBALS['dmbc_test_state']['wp_date_result'] ?? '2026-09-02 00:00:00';
 	}
 }
 
