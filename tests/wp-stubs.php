@@ -115,6 +115,20 @@ if ( ! class_exists( 'WP_User' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WP_User_Query' ) ) {
+	class WP_User_Query {
+		public array $query_vars = array();
+		public string $query_from = '';
+		public string $query_orderby = '';
+		public string $query_where = '';
+		public string $query_limit = '';
+
+		public function get( string $key ) {
+			return $this->query_vars[ $key ] ?? null;
+		}
+	}
+}
+
 if ( ! class_exists( 'WP_REST_Request' ) ) {
 	/** Minimal stand-in for WP_REST_Request, backed by a settable JSON payload and URL parameters. */
 	class WP_REST_Request {

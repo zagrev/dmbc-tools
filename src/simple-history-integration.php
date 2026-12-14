@@ -28,6 +28,80 @@ final class SimpleHistoryIntegration {
 	}
 
 	/**
+	 * Make the login column sortable, initially newest first.
+	 *
+	 * @param array $columns Sortable user columns.
+	 * @return array Updated sortable columns.
+	 */
+	public static function sortable_user_columns( array $columns ): array {
+		if ( self::can_sort_user_column() ) {
+			$columns['dmbc_last_login'] = array( 'dmbc_last_login', true );
+		}
+		return $columns;
+	}
+
+	/**
+	 * Sort before pagination without excluding users with no recorded login.
+	 *
+	 * @param \WP_User_Query $query User query.
+	 * @return void
+	 */
+	public static function sort_user_query( \WP_User_Query $query ): void {
+		if ( ! \is_admin() || 'dmbc_last_login' !== $query->get( 'orderby' ) || ! self::can_sort_user_column() ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$history              = \Simple_History\Simple_History::get_instance();
+		$query->query_from   .= $wpdb->prepare(
+			' LEFT JOIN (
+				SELECT CAST(login_user.value AS UNSIGNED) AS user_id, MAX(login_event.date) AS last_login
+				FROM %i AS login_event
+				INNER JOIN %i AS login_user
+					ON login_user.history_id = login_event.id AND login_user.`key` = %s
+				WHERE login_event.logger = %s
+					AND EXISTS (
+						SELECT 1 FROM %i AS login_message
+						WHERE login_message.history_id = login_event.id
+							AND login_message.`key` = %s AND login_message.value = %s
+					)
+				GROUP BY CAST(login_user.value AS UNSIGNED)
+			) AS dmbc_logins ON dmbc_logins.user_id = %i.ID',
+			$history->get_events_table_name(),
+			$history->get_contexts_table_name(),
+			'_user_id',
+			'SimpleUserLogger',
+			$history->get_contexts_table_name(),
+			'_message_key',
+			'user_logged_in',
+			$wpdb->users
+		);
+		$direction            = 'ASC' === strtoupper( (string) $query->get( 'order' ) ) ? 'ASC' : 'DESC';
+		$query->query_orderby = $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Direction is restricted to ASC or DESC above.
+			"ORDER BY dmbc_logins.last_login IS NULL ASC, dmbc_logins.last_login {$direction}, %i.ID ASC",
+			$wpdb->users
+		);
+	}
+
+	/**
+	 * Respect both history visibility and logger-specific read permissions.
+	 *
+	 * @return bool Whether login history can be used to sort users.
+	 */
+	private static function can_sort_user_column(): bool {
+		return class_exists( \Simple_History\Simple_History::class )
+			&& is_callable( array( \Simple_History\Helpers::class, 'current_user_can_view_history' ) )
+			&& \Simple_History\Helpers::current_user_can_view_history()
+			&& in_array(
+				'SimpleUserLogger',
+				\Simple_History\Simple_History::get_instance()->get_loggers_that_user_can_read( null, 'slugs' ),
+				true
+			);
+	}
+
+	/**
 	 * Render the latest retained successful login in the site's timezone.
 	 *
 	 * @param string $output Existing column output.

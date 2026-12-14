@@ -207,6 +207,8 @@ final class Plugin {
 		\add_shortcode( 'dmbc_songlist', array( $this, 'render_songlist_shortcode' ) );
 		\add_filter( 'manage_users_columns', array( SimpleHistoryIntegration::class, 'add_user_column' ) );
 		\add_filter( 'manage_users_custom_column', array( SimpleHistoryIntegration::class, 'render_user_column' ), 10, 3 );
+		\add_filter( 'manage_users_sortable_columns', array( SimpleHistoryIntegration::class, 'sortable_user_columns' ) );
+		\add_action( 'pre_user_query', array( SimpleHistoryIntegration::class, 'sort_user_query' ) );
 
 		\add_action( 'add_meta_boxes', array( $this, 'add_songlist_meta_box' ) );
 		\add_action( 'save_post_' . self::SONGLIST_POST_TYPE, array( $this, 'save_songlist_meta' ) );
