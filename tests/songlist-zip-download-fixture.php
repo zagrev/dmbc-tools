@@ -2,6 +2,17 @@
 
 require __DIR__ . '/bootstrap.php';
 
+if ( 'email' === ( $argv[1] ?? '' ) ) {
+	$GLOBALS['dmbc_test_state']['logged_in'] = true;
+	$_GET = array( 'songlist_id' => '71' );
+	register_shutdown_function(
+		static function (): void {
+			echo json_encode( $GLOBALS['dmbc_test_state']['redirects'] );
+		}
+	);
+	DmbcTools\SongListZip::redirect_email_download();
+}
+
 $post = new WP_Post( 71 );
 $post->post_type  = DmbcTools\Plugin::SONGLIST_POST_TYPE;
 $post->post_title = 'Rehearsal';

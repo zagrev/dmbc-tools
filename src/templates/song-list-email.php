@@ -9,6 +9,7 @@
  * @var array  $items
  * @var string $song_library_path
  * @var string $notes
+ * @var string $zip_url
  */
 
 if ( ! \defined( 'ABSPATH' ) ) {
@@ -17,6 +18,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
 ?>
 <div style="max-width: 720px; margin: 0 auto; padding: 24px; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #222222; background-color: #ffffff;">
 	<h1 style="margin: 0 0 20px; font-size: 24px; line-height: 1.3; font-weight: 600;"><?php echo \esc_html( $song_list_title ); ?> for <?php echo \esc_html( $rehearsal_date ); ?></h1>
+	<p style="margin: 0 0 24px;"><a href="<?php echo \esc_url( $zip_url ); ?>" style="color: #2271b1; text-decoration: underline;"><?php \esc_html_e( 'Download playlist and music (ZIP)', 'dmbc-tools' ); ?></a></p>
 	<?php if ( ! empty( $items ) ) : ?>
 		<h2 style="margin: 0 0 12px; font-size: 20px; line-height: 1.4;"><?php \esc_html_e( 'Rehearsal items', 'dmbc-extras' ); ?></h2>
 		<ul style="margin: 0 0 24px; padding-left: 24px;">

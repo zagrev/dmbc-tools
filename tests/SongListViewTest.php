@@ -613,6 +613,13 @@ final class SongListViewTest extends DmbcUnitTestBase {
 		$this->assertContains( 'Bcc: member@example.com', $mail['headers'] );
 		$this->assertContains( 'Content-Type: text/html; charset=UTF-8', $mail['headers'] );
 		$this->assertStringContainsString( 'September rehearsal for 2026-09-02', $mail['message'] );
+		$links = new WP_HTML_Tag_Processor( $mail['message'] );
+		$this->assertTrue( $links->next_tag( 'A' ) );
+		$this->assertSame(
+			'http://example.test/wp-admin/admin-post.php?action=dmbc_songlist_email_zip&songlist_id=' . $post->ID,
+			$links->get_attribute( 'href' )
+		);
+		$this->assertStringContainsString( '>Download playlist and music (ZIP)</a>', $mail['message'] );
 		$this->assertStringContainsString( 'Rehearsal items', $mail['message'] );
 		$this->assertStringContainsString( '>Song A</a>', $mail['message'] );
 		$this->assertStringContainsString( 'href="http://example.test/wp-content/', $mail['message'] );

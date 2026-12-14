@@ -1315,6 +1315,13 @@ if (!function_exists('wp_safe_redirect')) {
 		return true;
 	}
 }
+if ( ! function_exists( 'auth_redirect' ) ) {
+	function auth_redirect(): void {
+		if ( ! is_user_logged_in() ) {
+			throw new RuntimeException( 'Login required' );
+		}
+	}
+}
 if (!function_exists('wp_update_post')) {
 	function wp_update_post( $post_data, $wp_error = false ) {
 		$post_id = (int) $post_data['ID'];

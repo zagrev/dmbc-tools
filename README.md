@@ -38,6 +38,9 @@ leading "A", "An", and "The"; notes move with the following song. Turning it off
 restores the original order. Playlist downloads retain the original song-list order.
 Song lists are lists of music from the learning track library providing members with easy access directly to the learning tracks without having to manually traverse the directory structure for the songs.
 These song lists will be emailed to members when the lists are published.
+The first link in each song-list email downloads the playlist and music ZIP.
+It prompts recipients to log in if needed and uses their profile's vocal part,
+with the same permissions and download requirements as the website.
 Members with a vocal part selected can also download a ZIP containing the
 playlist, matching MP3s, and matching PDFs at the ZIP root. Extract the ZIP
 together to preserve the playlist paths.

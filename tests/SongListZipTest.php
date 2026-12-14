@@ -7,6 +7,46 @@ use DmbcTools\SongListZip;
 
 /** @covers \DmbcTools\SongListZip */
 final class SongListZipTest extends DmbcUnitTestBase {
+	public function test_email_link_redirects_to_authenticated_download_with_a_fresh_nonce(): void {
+		$process = proc_open(
+			array( PHP_BINARY, '-d', 'xdebug.mode=off', __DIR__ . '/songlist-zip-download-fixture.php', 'email' ),
+			array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), array( 'pipe', 'w' ) ),
+			$pipes
+		);
+		$this->assertIsResource( $process );
+		fclose( $pipes[0] );
+		$body = stream_get_contents( $pipes[1] );
+		$errors = stream_get_contents( $pipes[2] );
+		fclose( $pipes[1] );
+		fclose( $pipes[2] );
+		$this->assertSame( 0, proc_close( $process ), $errors );
+		$this->assertSame( '', $errors );
+		$this->assertSame(
+			array(
+				array(
+					'location' => 'http://example.test/wp-admin/admin-post.php?action=dmbc_songlist_zip&songlist_id=71&_wpnonce=test-nonce',
+					'status'   => 302,
+				),
+			),
+			json_decode( $body, true, flags: JSON_THROW_ON_ERROR )
+		);
+	}
+
+	public function test_email_link_requires_login_before_issuing_a_download_nonce(): void {
+		$GLOBALS['dmbc_test_state']['logged_in'] = false;
+		$_GET = array( 'songlist_id' => '71' );
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'Login required' );
+		SongListZip::redirect_email_download();
+	}
+
+	public function test_email_link_rejects_an_invalid_song_list_id(): void {
+		$_GET = array( 'songlist_id' => 'invalid' );
+		$this->expectException( Dmbc_Test_Wp_Die_Exception::class );
+		$this->expectExceptionMessage( 'Invalid download request' );
+		SongListZip::redirect_email_download();
+	}
+
 	public function test_download_streams_zip_and_cleans_up_temporary_file(): void {
 		if ( ! class_exists( ZipArchive::class ) ) {
 			$this->markTestSkipped( 'PHP ZIP extension is not available.' );

@@ -710,6 +710,9 @@ final class PluginTest extends DmbcUnitTestBase {
 		$rest_callbacks = array_map( static fn( $callback ) => is_array( $callback ) ? $callback[1] : $callback, $GLOBALS['dmbc_test_state']['actions']['rest_api_init'] );
 		$this->assertContains( 'register_routes', $rest_callbacks );
 		$this->assertSame( array( $plugin, 'render_songlist_shortcode' ), $GLOBALS['dmbc_test_state']['shortcodes']['dmbc_songlist'] );
+		foreach ( array( 'admin_post_dmbc_songlist_email_zip', 'admin_post_nopriv_dmbc_songlist_email_zip' ) as $hook ) {
+			$this->assertContains( array( \DmbcTools\SongListZip::class, 'redirect_email_download' ), $GLOBALS['dmbc_test_state']['actions'][ $hook ] );
+		}
 		$this->assertSame( 0, $GLOBALS['dmbc_test_state']['flush_rewrite_rules_calls'] );
 	}
 

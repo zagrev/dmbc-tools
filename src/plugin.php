@@ -221,6 +221,8 @@ final class Plugin {
 		\add_action( 'wp_ajax_run_member_updates', array( $this->settings, 'ajax_run_member_updates' ) );
 		\add_action( 'wp_ajax_run_member_groups_sync', array( $this->settings, 'ajax_run_member_groups_sync' ) );
 		\add_action( 'admin_post_dmbc_songlist_zip', array( SongListZip::class, 'download' ) );
+		\add_action( 'admin_post_dmbc_songlist_email_zip', array( SongListZip::class, 'redirect_email_download' ) );
+		\add_action( 'admin_post_nopriv_dmbc_songlist_email_zip', array( SongListZip::class, 'redirect_email_download' ) );
 	}
 
 	// init -------------------------------------------------------------------------------.
