@@ -187,7 +187,7 @@ class SongListView {
 
 		ob_start();
 		require __DIR__ . '/templates/admin/song-list-view-page.php';
-		return ob_get_clean();
+		return PostLinks::for_web( ob_get_clean() );
 	}
 
 	/**
@@ -446,7 +446,7 @@ class SongListView {
 
 		ob_start();
 		require __DIR__ . '/templates/song-list-email.php';
-		$message = ob_get_clean();
+		$message = PostLinks::for_email( ob_get_clean(), \get_permalink( $song_list ) );
 
 		return $this->mailer->send_email( $subject, $message, $roles );
 	}

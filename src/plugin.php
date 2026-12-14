@@ -17,6 +17,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/admin/settings-edit.php';
 require_once __DIR__ . '/admin/menu.php';
 require_once __DIR__ . '/songlist.php';
+require_once __DIR__ . '/post-links.php';
 require_once __DIR__ . '/songlist-playlist.php';
 require_once __DIR__ . '/songlist-zip.php';
 require_once __DIR__ . '/mailer.php';
@@ -248,6 +249,7 @@ final class Plugin {
 		\add_action( 'pre_get_posts', array( $this, 'dmbc_exclude_restricted_events_from_list' ) );
 
 		\add_filter( 'template_include', array( $this, 'dmbc_single_songlist_template' ) );
+		\add_filter( 'the_content', array( PostLinks::class, 'for_web' ), 99 );
 		\add_filter( 'acf/format_value/name=telephone', array( $this, 'format_acf_phone_number' ) );
 		\add_filter( 'acf/format_value/key=field_6aa438ce4ed00', array( $this, 'format_acf_phone_number' ) );
 
@@ -1548,7 +1550,7 @@ final class Plugin {
 			<?php endif; ?>
 		</div>
 		<?php
-		return (string) ob_get_clean();
+		return PostLinks::for_web( (string) ob_get_clean() );
 	}
 
 	/**

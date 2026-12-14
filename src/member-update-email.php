@@ -22,7 +22,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
 function format_member_update_post( \WP_Post $post ): string {
 	$title   = \esc_html( \get_the_title( $post ) );
 	$date    = \esc_html( \get_the_date( 'F j, Y', $post ) );
-	$content = \apply_filters( 'the_content', $post->post_content );
+	$content = PostLinks::for_email( \apply_filters( 'the_content', $post->post_content ), \get_permalink( $post ) );
 	$styles  = \function_exists( 'wp_get_global_stylesheet' ) ? \wp_get_global_stylesheet() : '';
 
 	return <<<HTML
