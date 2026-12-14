@@ -115,6 +115,20 @@ if ( ! class_exists( 'WP_User' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WP_User_Query' ) ) {
+	class WP_User_Query {
+		public array $query_vars = array();
+		public string $query_from = '';
+		public string $query_orderby = '';
+		public string $query_where = '';
+		public string $query_limit = '';
+
+		public function get( string $key ) {
+			return $this->query_vars[ $key ] ?? null;
+		}
+	}
+}
+
 if ( ! class_exists( 'WP_REST_Request' ) ) {
 	/** Minimal stand-in for WP_REST_Request, backed by a settable JSON payload and URL parameters. */
 	class WP_REST_Request {
@@ -1004,7 +1018,8 @@ if ( ! function_exists( 'current_time' ) ) {
 
 if ( ! function_exists( 'wp_date' ) ) {
 	function wp_date( string $format, $timestamp = null, $timezone = null ): string {
-		return '2026-09-02 00:00:00';
+		$GLOBALS['dmbc_test_state']['wp_date_calls'][] = compact( 'format', 'timestamp', 'timezone' );
+		return $GLOBALS['dmbc_test_state']['wp_date_result'] ?? '2026-09-02 00:00:00';
 	}
 }
 

@@ -17,6 +17,16 @@ Each role has different access to the features of the web site.
 Additionally, the member profile has added information about the member.
 This information includes the phone number, the vocal part the member prefers, and the Barbershop Harmony Society membership information.
 
+### Last login
+
+The WordPress Users table includes a **Last login** column using successful
+login events from Simple History. Dates use the site's timezone and date/time
+formats, and viewers must have permission to view Simple History.
+Click the column heading to sort newest or oldest first across all matching users.
+Users without a recorded login appear last in either direction.
+**No recorded login** means no successful login remains in the retained history,
+not necessarily that the user has never logged in. Simple History must be active.
+
 ### Content restriction filtering
 
 The plugin provides for content filtering based on the user's role.
