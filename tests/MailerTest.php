@@ -37,6 +37,22 @@ final class MailerTest extends DmbcUnitTestBase {
 		return new Mailer( new DmbcSettings() );
 	}
 
+	public function test_theme_can_style_role_emails_before_delivery_without_changing_links(): void {
+		$GLOBALS['dmbc_test_state']['users'] = array(
+			(object) array( 'user_email' => 'member@example.com' ),
+		);
+		$GLOBALS['dmbc_test_state']['filter_callbacks']['dmbc_tools_email_html'][] = function ( string $html ): string {
+			$this->assertStringContainsString( 'href="http://example.test/members/"', $html );
+			$this->assertStringNotContainsString( 'style=', $html );
+			return str_replace( '<p>', '<p style="color:#222222;">', $html );
+		};
+		$this->make_mailer()->send_email( 'Practice', '<p><a href="/members/">Members</a></p>', array( 'um_member' ) );
+		$this->assertSame(
+			'<p style="color:#222222;"><a href="http://example.test/members/">Members</a></p>',
+			$GLOBALS['dmbc_test_state']['mail_calls'][0]['message']
+		);
+	}
+
 	/**
 	 * No recipients match the requested roles, so no email is sent.
 	 *

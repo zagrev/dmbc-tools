@@ -1210,8 +1210,8 @@ final class PluginTest extends DmbcUnitTestBase {
 		$this->assertSame( 'updates@example.com', $GLOBALS['dmbc_test_state']['mail_calls'][0]['recipients'] );
 		$this->assertSame( array( 'Bcc: member@example.com', 'Content-Type: text/html; charset=UTF-8' ), $GLOBALS['dmbc_test_state']['mail_calls'][0]['headers'] );
 		$this->assertStringContainsString( 'Schedule change', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
-		$this->assertStringContainsString( '.wp-block-paragraph{font-size:20px}', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
-		$this->assertStringContainsString( 'font-size:40px', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
+		$this->assertStringNotContainsString( '.wp-block-paragraph{font-size:20px}', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
+		$this->assertStringContainsString( 'class="dmbc-member-email-title"', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
 		$this->assertStringContainsString( 'September 4, 2026', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
 		$this->assertStringContainsString( '<p>Practice starts at 7.</p>', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
 		$this->assertSame( array( 'um_member' ), $GLOBALS['dmbc_test_state']['get_users_calls'][0]['role__in'] );

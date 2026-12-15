@@ -630,6 +630,8 @@ final class SongListViewTest extends DmbcUnitTestBase {
 		$this->assertLessThan( strpos( $mail['message'], 'Ten-minute break' ), strpos( $mail['message'], '>Song A</a>' ) );
 		$this->assertLessThan( strpos( $mail['message'], '>Song B</a>' ), strpos( $mail['message'], 'Ten-minute break' ) );
 		$this->assertStringNotContainsString( 'Please log in', $mail['message'] );
+		$this->assertStringNotContainsString( 'style=', $mail['message'] );
+		$this->assertStringContainsString( 'class="dmbc-songlist-email"', $mail['message'] );
 	}
 
 	public function test_song_list_email_renders_the_empty_list_message(): void {

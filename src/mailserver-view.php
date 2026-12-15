@@ -29,7 +29,6 @@ class MailserverView {
 		}
 
 		$assets_url = \plugin_dir_url( __FILE__ ) . 'templates/admin/';
-		\wp_enqueue_style( 'dmbc-mailserver', $assets_url . 'mailserver.css', array(), Plugin::VERSION );
 		\wp_enqueue_script( 'dmbc-mailserver', $assets_url . 'mailserver.js', array( 'wp-api-fetch' ), Plugin::VERSION, true );
 		\wp_localize_script(
 			'dmbc-mailserver',

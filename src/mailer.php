@@ -46,7 +46,7 @@ class Mailer {
 	 * @return array<string> The recipients who were emailed.
 	 */
 	public function send_email( string $subject, string $message, array|null $roles = null ): array {
-		$message      = PostLinks::for_email( $message );
+		$message      = \apply_filters( 'dmbc_tools_email_html', PostLinks::for_email( $message ) );
 		$roles        = null === $roles ? $this->settings->get_song_list_recipient_roles() : (array) $roles;
 		$users        = (array) \get_users( array( 'role__in' => $roles ) );
 		$emails       = array_map(

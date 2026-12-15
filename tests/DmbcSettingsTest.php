@@ -13,6 +13,17 @@ final class DmbcSettingsTest extends DmbcUnitTestBase {
 		return new DmbcSettings();
 	}
 
+	public function test_folder_browser_is_initially_hidden_without_theme_styles(): void {
+		ob_start();
+		$this->make_settings()->render_song_library_directory_field();
+		$html = (string) ob_get_clean();
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'dmbc-folder-browser' ) ) );
+		$this->assertTrue( $tags->get_attribute( 'hidden' ) );
+		$this->assertSame( 'dmbc_folder_browser_modal', $tags->get_attribute( 'id' ) );
+		$this->assertStringNotContainsString( 'style=', $html );
+	}
+
 	public function test_email_template_selectors_register_validate_and_render_posts(): void {
 		$settings = $this->make_settings();
 		$settings->register_settings();

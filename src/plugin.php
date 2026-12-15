@@ -25,6 +25,7 @@ require_once __DIR__ . '/deluxe-cc-transaction.php';
 require_once __DIR__ . '/acf-integration.php';
 require_once __DIR__ . '/mailster-integration.php';
 require_once __DIR__ . '/simple-history-integration.php';
+require_once __DIR__ . '/navigation.php';
 require_once __DIR__ . '/logger.php';
 require_once __DIR__ . '/member-update-email.php';
 require_once __DIR__ . '/mailserver-proxy.php';
@@ -67,7 +68,7 @@ final class Plugin {
 	public const string SONGLIST_META_NONCE               = 'dmbc_songlist_meta_nonce';
 	public const string SONGLIST_POST_TYPE                = 'dmbc-songlist';
 	public const string SONGS_META_KEY                    = '_dmbc_songs';
-	public const string VERSION                           = '1.2.15';
+	public const string VERSION                           = '2.0';
 
 
 	/**
@@ -210,6 +211,11 @@ final class Plugin {
 		\add_filter( 'manage_users_custom_column', array( SimpleHistoryIntegration::class, 'render_user_column' ), 10, 3 );
 		\add_filter( 'manage_users_sortable_columns', array( SimpleHistoryIntegration::class, 'sortable_user_columns' ) );
 		\add_action( 'pre_user_query', array( SimpleHistoryIntegration::class, 'sort_user_query' ) );
+		\add_action( 'wp_enqueue_scripts', array( Navigation::class, 'enqueue_navigation' ) );
+		\add_filter( 'render_block_data', array( Navigation::class, 'filter_navigation_urls' ) );
+		foreach ( array( 'core/navigation-link', 'core/navigation-submenu' ) as $block_name ) {
+			\add_filter( 'render_block_' . $block_name, array( Navigation::class, 'filter_navigation_visibility' ), 10, 2 );
+		}
 
 		\add_action( 'add_meta_boxes', array( $this, 'add_songlist_meta_box' ) );
 		\add_action( 'save_post_' . self::SONGLIST_POST_TYPE, array( $this, 'save_songlist_meta' ) );
@@ -368,14 +374,14 @@ final class Plugin {
 			// Filter out capabilities that are explicitly set to false.
 			$active_caps = array_filter( $all_caps );
 
-			echo '<div style="max-height: 250px; overflow-y: auto; padding: 5px; background: #f6f7f7; border: 1px solid #dcdcde;">';
-			echo '<ul style="margin: 0; padding-left: 20px; list-style-type: disc;">';
+			echo '<div class="dmbc-capabilities-list">';
+			echo '<ul>';
 			foreach ( array_keys( $active_caps ) as $cap ) {
-				echo '<li style="font-family: monospace; font-size: 12px; margin-bottom: 2px;">' . esc_html( $cap ) . '</li>';
+				echo '<li>' . esc_html( $cap ) . '</li>';
 			}
 			echo '</ul>';
 			echo '</div>';
-			echo '<p style="font-size: 11px; color: #646970; margin-top: 5px;">Total capabilities: ' . count( $active_caps ) . '</p>';
+			echo '<p class="dmbc-capabilities-total">Total capabilities: ' . count( $active_caps ) . '</p>';
 		} else {
 			echo '<p>No capabilities found.</p>';
 		}
@@ -1160,15 +1166,6 @@ final class Plugin {
 	 */
 	public function render_menu_slugs_dashboard_widget() {
 		global $menu, $submenu;
-
-		// Optional styling to make the list scrollable and easy to read.
-		echo '<style>
-        .slugs-widget-container { max-height: 350px; overflow-y: auto; padding-right: 5px; }
-        .slugs-parent { font-weight: bold; background: #f0f6fc; padding: 4px 8px; margin: 8px 0 4px 0; border-left: 4px solid #72aee6; font-family: monospace; }
-        .slugs-sub-list { margin: 0 0 10px 15px; padding-left: 10px; border-left: 1px dashed #ccd0d4; font-family: monospace; list-style: none; }
-        .slugs-sub-item { margin-bottom: 2px; }
-        .slug-tag { background: #eaeaea; padding: 1px 4px; border-radius: 3px; font-size: 11px; color: #d63638; }
-    </style>';
 
 		echo '<div class="slugs-widget-container">';
 		echo '<p>Below is a dynamic map of your site\'s currently active admin menu slugs:</p>';

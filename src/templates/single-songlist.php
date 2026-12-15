@@ -14,13 +14,6 @@ if ( ! \defined( 'ABSPATH' ) ) {
 }
 $dmbc_is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
 
-\wp_enqueue_style(
-	'dmbc-single-songlist',
-	\plugin_dir_url( __FILE__ ) . 'single-songlist.css',
-	array(),
-	Plugin::VERSION . '-song-sort-switch-2'
-);
-
 \wp_enqueue_script(
 	'dmbc-single-songlist',
 	\plugin_dir_url( __FILE__ ) . 'single-songlist.js',
