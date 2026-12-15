@@ -17,11 +17,9 @@ if ( ! \defined( 'ABSPATH' ) ) {
 	<?php
 	\submit_button(
 		__( 'Delete song list?', 'dmbc-extras' ),
-		'warn large danger btn-danger',
+		'warn large danger btn-danger dmbc-songlist-delete',
 		'dmbc_delete_song_list',
-		false,
-		'style="background-color:#d63638 !important; border-color:#d63638 !important; color:#fff !important;
-	padding:0.75rem1.25rem; font-size:1rem;"'
+		false
 	);
 	?>
 </form>

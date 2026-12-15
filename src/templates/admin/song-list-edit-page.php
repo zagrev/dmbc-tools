@@ -18,7 +18,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
 }
 
 $verb                     = $edit_id > 0 ? __( 'Update Rehearsal Song List', 'dmbc-extras' ) : __( 'Add Rehearsal Song List', 'dmbc-extras' );
-$delete_button_attributes = $edit_id > 0 ? 'style="background-color:#d63638 !important; border-color:#d63638 !important; color:#fff !important; padding:0.75rem 1.25rem; font-size:1rem;"' : 'disabled style="padding:0.75rem 1.25rem; font-size:1rem;"';
+$delete_button_attributes = $edit_id > 0 ? '' : 'disabled';
 ?>
 <div class="wrap">
 	<h1><?php echo esc_html( $verb ); ?></h1>
@@ -62,12 +62,11 @@ $delete_button_attributes = $edit_id > 0 ? 'style="background-color:#d63638 !imp
 								?>
 							</p>
 						<?php else : ?>
-							<div style="display:flex; gap:12px; align-items:flex-start;">
+							<div class="dmbc-songlist-selection">
 								<div>
 									<label
 										for="dmbc_available_song_folders"><?php esc_html_e( 'Available songs', 'dmbc-extras' ); ?></label>
-									<select id="dmbc_available_song_folders" multiple size="10" class="large-text"
-										style="min-width: 240px;">
+									<select id="dmbc_available_song_folders" multiple size="10" class="large-text">
 										<?php foreach ( $song_folders as $song_path => $song_label ) : ?>
 											<option value="<?php echo esc_attr( $song_path ); ?>">
 												<?php echo esc_html( $song_label ); ?>
@@ -78,7 +77,7 @@ $delete_button_attributes = $edit_id > 0 ? 'style="background-color:#d63638 !imp
 										<?php esc_html_e( 'Double-click a folder to add it, or use multi-select and click Add Selected.', 'dmbc-extras' ); ?>
 									</p>
 								</div>
-								<div style="display:flex; flex-direction:column; gap:8px; padding-top:24px;">
+								<div class="dmbc-songlist-selection-actions">
 									<button type="button" id="dmbc_add_selected_song_folders"
 										class="button button-secondary"><?php \esc_html_e( 'Add Selected', 'dmbc-extras' ); ?></button>
 									<button type="button" id="dmbc_remove_selected_song_folders"
@@ -94,7 +93,7 @@ $delete_button_attributes = $edit_id > 0 ? 'style="background-color:#d63638 !imp
 									<label
 										for="dmbc_selected_song_folders"><?php \esc_html_e( 'Selected rehearsal items', 'dmbc-extras' ); ?></label>
 									<select id="dmbc_selected_song_folders" multiple size="10"
-										class="large-text" style="min-width: 240px;">
+										class="large-text">
 										<?php foreach ( $edit_items as $item ) : ?>
 											<option value="<?php echo esc_attr( $item['value'] ); ?>" data-type="<?php echo esc_attr( $item['type'] ); ?>">
 												<?php echo esc_html( DmbcTools\SongList::TYPE_NOTE === $item['type'] ? __( 'Note:', 'dmbc-extras' ) . ' ' . $item['value'] : $item['value'] ); ?>
@@ -103,7 +102,7 @@ $delete_button_attributes = $edit_id > 0 ? 'style="background-color:#d63638 !imp
 									</select>
 									<p>
 										<label for="dmbc_new_note_text"><?php \esc_html_e( 'New note', 'dmbc-extras' ); ?></label>
-										<input type="text" id="dmbc_new_note_text" class="regular-text" style="min-width: 240px;">
+										<input type="text" id="dmbc_new_note_text" class="regular-text">
 										<button type="button" id="dmbc_add_note_item"
 											class="button button-secondary"><?php \esc_html_e( 'Add Note', 'dmbc-extras' ); ?></button>
 									</p>
@@ -132,14 +131,14 @@ $delete_button_attributes = $edit_id > 0 ? 'style="background-color:#d63638 !imp
 		</p>
 		<p class="description"><?php \esc_html_e( 'Drafts are visible only to song list editors and are not emailed until published.', 'dmbc-extras' ); ?></p>
 	</form>
-	<div style="display:flex; justify-content:flex-end; margin-top:16px;">
+	<div class="dmbc-songlist-delete-actions">
 		<form method="post" action="" id="dmbc_delete_song_list_form">
 	<?php \wp_nonce_field( 'dmbc_delete_song_list', 'dmbc_song_list_delete_nonce' ); ?>
 			<input type="hidden" name="dmbc_song_list_id" value="<?php echo esc_attr( $edit_id ); ?>">
 	<?php
 	\submit_button(
 		__( 'Delete Song List', 'dmbc-extras' ),
-		'warn large danger btn-danger',
+		'warn large danger btn-danger dmbc-songlist-delete',
 		'dmbc_delete_song_list',
 		false,
 		$delete_button_attributes

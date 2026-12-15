@@ -52,5 +52,8 @@ final class PostLinksTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'href="http://example.test/members/"', $result );
 		$this->assertStringContainsString( 'src="http://example.test/wp-content/chart.jpg"', $result );
 		$this->assertSame( $original, $post->post_content );
+		$this->assertStringNotContainsString( 'style=', $result );
+		$this->assertStringNotContainsString( '<style>', $result );
+		$this->assertStringContainsString( 'class="dmbc-member-email"', $result );
 	}
 }

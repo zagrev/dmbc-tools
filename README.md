@@ -3,7 +3,28 @@
 Shared tools for the **D**ayton **M**etro **B**arbershop **C**horus WordPress site.
 DMBC Tools is a home for small, reusable integrations and utilities used by the chorus website.
 
+## Presentation
+
+Custom public-page, admin-screen, and email styling is supplied by the
+`dmbc-2025` theme, not this plugin. Activate that theme to retain the chorus
+presentation. With another theme, plugin functionality and markup remain
+available without the moved custom styling.
+
+Role emails pass through the `dmbc_tools_email_html` filter before delivery.
+The theme uses this filter to inline its email styles for email-client
+compatibility. Saved post content and links are not changed.
+
 ## Features
+
+### Site navigation
+
+The plugin owns the chorus navigation behavior, regardless of the active theme:
+**Members Only** links and submenus are visible only to logged-in `um_member`
+users, and **Login** links are hidden after login. Navigation links with
+`dmbc-nav-admin`, `dmbc-nav-logoff`, and `dmbc-nav-learning-tracks` classes use
+WordPress-generated destinations. The `dmbc-nav-members` dropdown supports
+click-to-toggle and closing when clicking outside it. These visibility rules do
+not replace access controls on the destination pages.
 
 ### Web and email links
 

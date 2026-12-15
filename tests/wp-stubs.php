@@ -512,6 +512,13 @@ if ( ! function_exists( 'nocache_headers' ) ) {
 	function nocache_headers(): void {}
 }
 
+if ( ! function_exists( 'wp_logout_url' ) ) {
+	function wp_logout_url( string $redirect = '' ): string {
+		$GLOBALS['dmbc_test_state']['logout_redirect'] = $redirect;
+		return 'http://example.test/wp-login.php?action=logout&_wpnonce=test-logout-nonce';
+	}
+}
+
 if ( ! function_exists( 'is_admin' ) ) {
 	function is_admin(): bool {
 		return $GLOBALS['dmbc_test_state']['is_admin'] ?? true;
@@ -942,7 +949,7 @@ if ( ! function_exists( 'wp_enqueue_style' ) ) {
 
 if ( ! function_exists( 'wp_enqueue_script' ) ) {
 	function wp_enqueue_script( string $handle, string $src = '', array $deps = array(), $ver = false, $args = array() ): void {
-		$GLOBALS['dmbc_test_state']['enqueued_scripts'][ $handle ] = compact( 'src', 'deps' );
+		$GLOBALS['dmbc_test_state']['enqueued_scripts'][ $handle ] = compact( 'src', 'deps', 'ver', 'args' );
 	}
 }
 
@@ -1242,6 +1249,9 @@ if ( ! function_exists( 'add_submenu_page' ) ) {
 
 if ( ! function_exists( 'apply_filters' ) ) {
 	function apply_filters( string $tag, $value ) {
+		foreach ( $GLOBALS['dmbc_test_state']['filter_callbacks'][ $tag ] ?? array() as $callback ) {
+			$value = $callback( $value );
+		}
 		return $value;
 	}
 }

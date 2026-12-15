@@ -25,7 +25,7 @@ jobs:
       - name: Set release version
         id: version
         run: |
-          CURRENT_VERSION=$(sed -nE 's/^ \* Version: ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' dmbc-tools.php)
+          CURRENT_VERSION=$(sed -nE 's/^ \* Version: ([0-9]+\.[0-9]+(\.[0-9]+)?)$/\1/p' dmbc-tools.php)
           test -n "$CURRENT_VERSION"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then

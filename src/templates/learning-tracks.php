@@ -56,7 +56,7 @@ sort( $entries, SORT_NATURAL | SORT_FLAG_CASE );
 	<?php wp_body_open(); ?>
 	<div class="wp-site-blocks">
 		<?php block_template_part( 'header' ); ?>
-		<main id="primary" class="dmbc-learning-tracks" style="width:min(90%, 1280px); margin-inline:auto; padding-block:2rem;">
+		<main id="primary" class="dmbc-learning-tracks">
 			<h1><?php esc_html_e( 'Learning Tracks', 'dmbc-tools' ); ?></h1>
 			<?php if ( '' !== $route_path ) : ?>
 				<p><a href="<?php echo esc_url( home_url( '/learning-tracks/' ) ); ?>"><?php esc_html_e( 'All learning tracks', 'dmbc-tools' ); ?></a></p>

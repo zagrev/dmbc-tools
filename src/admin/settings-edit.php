@@ -286,7 +286,7 @@ class DmbcSettings {
 		$value = $this->get_song_library_directory_option();
 		$nonce = \wp_create_nonce( 'dmbc_browse_directory' );
 		?>
-		<div style="display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;">
+		<div class="dmbc-directory-field">
 		<input type="text" name="song_library_directory" id="song_library_directory" value="<?php echo \esc_attr( $value ); ?>"
 			class="regular-text" placeholder="/path/to/song-library" />
 		<button type="button" class="button" id="apply_folder_selection" data-nonce="<?php echo \esc_attr( $nonce ); ?>">
@@ -297,15 +297,15 @@ class DmbcSettings {
 		<?php \esc_html_e( 'Choose a server directory for the song library. Click the button to browse the server filesystem, or enter a path manually.', 'dmbc-tools' ); ?>
 		</p>
 
-		<div id="dmbc_folder_browser_modal" style="display:none; position:fixed; z-index:100000; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5);">
-			<div style="background:#fff; max-width:600px; margin:60px auto; padding:20px; border-radius:4px; max-height:70vh; display:flex; flex-direction:column;">
-				<h2 style="margin-top:0;"><?php \esc_html_e( 'Select a folder', 'dmbc-tools' ); ?></h2>
+		<div id="dmbc_folder_browser_modal" class="dmbc-folder-browser" hidden>
+			<div class="dmbc-folder-browser-dialog">
+				<h2><?php \esc_html_e( 'Select a folder', 'dmbc-tools' ); ?></h2>
 				<p><strong><?php \esc_html_e( 'Current path:', 'dmbc-tools' ); ?></strong> <span id="dmbc_folder_browser_current_path"></span></p>
-				<div id="dmbc_folder_browser_message" style="color:#a00; margin-bottom:8px;"></div>
-				<div style="flex:1; overflow-y:auto; border:1px solid #ccc; padding:8px;">
-					<ul id="dmbc_folder_browser_list" style="margin:0; list-style:none; padding-left:0;"></ul>
+				<div id="dmbc_folder_browser_message" class="dmbc-settings-message"></div>
+				<div class="dmbc-folder-browser-entries">
+					<ul id="dmbc_folder_browser_list"></ul>
 				</div>
-				<p style="margin-top:12px; text-align:right;">
+				<p class="dmbc-folder-browser-actions">
 					<button type="button" class="button" id="dmbc_folder_browser_up"><?php \esc_html_e( 'Up one level', 'dmbc-tools' ); ?></button>
 					<button type="button" class="button" id="dmbc_folder_browser_cancel"><?php \esc_html_e( 'Cancel', 'dmbc-tools' ); ?></button>
 					<button type="button" class="button button-primary" id="dmbc_folder_browser_select"><?php \esc_html_e( 'Select this folder', 'dmbc-tools' ); ?></button>
@@ -337,7 +337,7 @@ class DmbcSettings {
 
 					var $list = $('#dmbc_folder_browser_list').empty();
 					if (response.data.directories.length === 0) {
-						$list.append($('<li>').css('color', '#666').text(<?php echo \wp_json_encode( \__( 'No subfolders', 'dmbc-tools' ) ); ?>));
+						$list.append($('<li>').addClass('dmbc-folder-browser-empty').text(<?php echo \wp_json_encode( \__( 'No subfolders', 'dmbc-tools' ) ); ?>));
 					}
 					$.each(response.data.directories, function (i, name) {
 						var $link = $('<a href="#" class="dmbc-folder-entry"></a>').text(name).data('name', name);
@@ -349,7 +349,7 @@ class DmbcSettings {
 			}
 
 			$('#apply_folder_selection').on('click', function () {
-				$('#dmbc_folder_browser_modal').show();
+				$('#dmbc_folder_browser_modal').prop('hidden', false);
 				loadDirectory($('#song_library_directory').val());
 			});
 
@@ -366,7 +366,7 @@ class DmbcSettings {
 			});
 
 			$('#dmbc_folder_browser_cancel').on('click', function () {
-				$('#dmbc_folder_browser_modal').hide();
+				$('#dmbc_folder_browser_modal').prop('hidden', true);
 			});
 
 			$('#dmbc_folder_browser_select').on('click', function () {
@@ -381,7 +381,7 @@ class DmbcSettings {
 						currentPath = currentPath.replace('<?php echo \esc_html( $normalized_content_dir ); ?>', '');
 					}
 				}
-				$('#dmbc_folder_browser_modal').hide();
+				$('#dmbc_folder_browser_modal').prop('hidden', true);
 			});
 
 			$('#run_member_updates').on('click', function () {
@@ -777,7 +777,7 @@ class DmbcSettings {
 		$nonce_run_member_updates     = \wp_create_nonce( 'dmbc_run_member_updates' );
 		$nonce_run_member_groups_sync = \wp_create_nonce( 'dmbc_run_member_groups_sync' );
 		?>
-		<div id="dmbc_tools_section_message" style="color:#a00; margin-bottom:8px;"></div>
+		<div id="dmbc_tools_section_message" class="dmbc-settings-message"></div>
 
 		<!-- Run Member Updates -->
 		<button type="button" class="button" id="run_member_updates" data-nonce="<?php echo \esc_attr( $nonce_run_member_updates ); ?>">
