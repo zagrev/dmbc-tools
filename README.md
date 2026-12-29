@@ -108,7 +108,10 @@ This template can easily be customized using the post editor built-in to Wordpre
 The template supports {{CustomerName}}, {{PurchaseAmount}}, {{PurchaseDate}}, and {{ItemList}}{{ItemName}} / {{ItemQuantity}} / {{ItemPrice}}{{/ItemList}}.
 
 The ticket sales can be reviewed on the Ticket Sales page, where the Event
-column shows the online form name when available.
+column shows the online form name when available. The page defaults to the last
+30 calendar days and can be filtered by the last 90 days, all dates, or an
+inclusive custom date range, and by event (including sales without an event).
+Totals and printed results reflect the selected filters.
 
 ### Donations
 
