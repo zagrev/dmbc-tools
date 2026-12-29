@@ -73,6 +73,15 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 		$this->assertNull( $tickets[0]['data']['form_name'] );
 	}
 
+	public function test_new_ticket_invalidates_cached_ticket_rows(): void {
+		$key = 'dmbc_ticket_table_rows_wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME;
+		$GLOBALS['dmbc_test_state']['cache']['dmbc_ticket_table'][ $key ] = array( array( 'form_name' => 'Old' ) );
+
+		( new DeluxeCcTransaction() )->handle_new_transaction( $this->make_valid_transaction() );
+
+		$this->assertArrayNotHasKey( $key, $GLOBALS['dmbc_test_state']['cache']['dmbc_ticket_table'] );
+	}
+
 	public function test_ticket_uses_custom_email_for_user_record_and_confirmation(): void {
 		$payload                              = $this->make_valid_transaction();
 		$payload['Customer']['EmailAddress'] = '';

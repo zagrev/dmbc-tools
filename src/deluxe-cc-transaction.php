@@ -276,6 +276,9 @@ class DeluxeCcTransaction {
 			}
 			throw new TransactionException( 'Failed to insert transaction ID (' . esc_html( $transaction_id ) . ') into the database: ' . esc_html( $wpdb->last_error ) );
 		}
+		if ( self::TICKET_TABLE_NAME === $table_name ) {
+			\wp_cache_delete( 'dmbc_ticket_table_rows_' . $wpdb->prefix . $table_name, 'dmbc_ticket_table' );
+		}
 		$this->log_cc_notification( $transaction_id, $transaction, 'logged' );
 		return $data;
 	}

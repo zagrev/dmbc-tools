@@ -118,4 +118,35 @@ final class TicketTableTest extends DmbcUnitTestBase {
 		$this->assertSame( 1, $table->get_grand_item_count() );
 		$this->assertSame( 10.0, $table->get_grand_total() );
 	}
+
+	public function test_date_and_event_filters_apply_to_rows_and_totals(): void {
+		$GLOBALS['dmbc_test_state']['wpdb_results'] = array(
+			array( 'transaction_id' => 'start', 'form_name' => 'Dinner', 'tx_date' => '2026-08-01 00:00:00', 'total' => '10', 'items' => '[{"type":"Guest","count":1}]' ),
+			array( 'transaction_id' => 'end', 'form_name' => 'Dinner', 'tx_date' => '2026-08-31 23:59:59', 'total' => '20', 'items' => '[{"type":"Guest","count":2}]' ),
+			array( 'transaction_id' => 'next', 'form_name' => 'Dinner', 'tx_date' => '2026-09-01 00:00:00', 'total' => '40', 'items' => '[]' ),
+			array( 'transaction_id' => 'other', 'form_name' => 'Concert', 'tx_date' => '2026-08-10 12:00:00', 'total' => '50', 'items' => '[]' ),
+			array( 'transaction_id' => 'legacy', 'form_name' => null, 'tx_date' => '2026-08-10 12:00:00', 'total' => '60', 'items' => '[]' ),
+		);
+		$table = new TicketTable();
+		$this->assertSame( array( 'Concert', 'Dinner' ), $table->get_event_names() );
+		$start = new DateTimeImmutable( '2026-08-01' );
+		$end = new DateTimeImmutable( '2026-08-31' );
+		$table->prepare_items( $start, $end, 'event:Dinner' );
+		$this->assertSame( array( 'start', 'end' ), array_column( $table->get_items(), 'transaction_id' ) );
+		$this->assertSame( 3, $table->get_grand_item_count() );
+		$this->assertSame( 30.0, $table->get_grand_total() );
+
+		$table->prepare_items( $start, $end, 'none' );
+		$this->assertSame( array( 'legacy' ), array_column( $table->get_items(), 'transaction_id' ) );
+		$this->assertSame( 60.0, $table->get_grand_total() );
+		$table->prepare_items( null, null, 'all' );
+		$this->assertCount( 5, $table->get_items() );
+	}
+
+	public function test_ticket_query_failure_is_reported(): void {
+		$GLOBALS['dmbc_test_state']['wpdb_query_error'] = 'Database unavailable';
+		$this->expectException( Dmbc_Test_Wp_Die_Exception::class );
+		$this->expectExceptionMessage( 'Unable to load ticket sales.' );
+		( new TicketTable() )->prepare_items();
+	}
 }

@@ -783,6 +783,13 @@ if ( ! function_exists( 'wp_cache_set' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_cache_delete' ) ) {
+	function wp_cache_delete( string $key, string $group = '' ): bool {
+		unset( $GLOBALS['dmbc_test_state']['cache'][ $group ][ $key ] );
+		return true;
+	}
+}
+
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( string $hook, $callback, int $priority = 10, int $accepted_args = 1 ): void {
 		$GLOBALS['dmbc_test_state']['actions'][ $hook ][] = $callback;

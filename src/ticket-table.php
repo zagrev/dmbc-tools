@@ -63,29 +63,73 @@ class TicketTable extends \WP_List_Table {
 	}
 
 	/**
-	 * Prepare and gather the ticket rows.
+	 * Load the ticket rows shared by the event choices and the filtered table.
 	 *
-	 * @return void
+	 * @return array The stored ticket rows.
 	 */
-	public function prepare_items(): void {
+	private function get_rows(): array {
 		global $wpdb;
 
-		$this->_column_headers = array( $this->get_columns(), array(), array() );
-		$table_name            = $wpdb->prefix . DeluxeCcTransaction::TICKET_TABLE_NAME;
-		$cache_key             = 'dmbc_ticket_table_rows_' . $table_name;
-
-		$rows = \wp_cache_get( $cache_key, 'dmbc_ticket_table' ) ? \wp_cache_get( $cache_key, 'dmbc_ticket_table' )
-			: $wpdb->get_results(
+		$table_name = $wpdb->prefix . DeluxeCcTransaction::TICKET_TABLE_NAME;
+		$cache_key  = 'dmbc_ticket_table_rows_' . $table_name;
+		$rows       = \wp_cache_get( $cache_key, 'dmbc_ticket_table' );
+		if ( false === $rows ) {
+			$rows = $wpdb->get_results(
 				$wpdb->prepare( 'SELECT * FROM %i ORDER BY tx_date DESC, id DESC', $table_name ),
 				ARRAY_A
 			);
-		\wp_cache_set( $cache_key, $rows, 'dmbc_ticket_table', 300 );
+			if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+				Plugin::instance()->logger()->error( 'Unable to load ticket sales: ' . $wpdb->last_error );
+				\wp_die( \esc_html__( 'Unable to load ticket sales.', 'dmbc-tools' ) );
+			}
+			\wp_cache_set( $cache_key, $rows, 'dmbc_ticket_table', 300 );
+		}
+		return $rows;
+	}
+
+	/**
+	 * Return the distinct nonempty event names across all ticket sales.
+	 *
+	 * @return string[] The event names.
+	 */
+	public function get_event_names(): array {
+		$names = array();
+		foreach ( $this->get_rows() as $row ) {
+			$name = $row['form_name'] ?? '';
+			if ( is_string( $name ) && '' !== $name && ! in_array( $name, $names, true ) ) {
+				$names[] = $name;
+			}
+		}
+		natcasesort( $names );
+		return array_values( $names );
+	}
+
+	/**
+	 * Prepare the filtered ticket rows and totals.
+	 *
+	 * @param \DateTimeImmutable|null $start_date First included date, or null for all dates.
+	 * @param \DateTimeImmutable|null $end_date Last included date, or null for all dates.
+	 * @param string                  $event Event selector: all, none, or event:<name>.
+	 * @return void
+	 */
+	public function prepare_items( ?\DateTimeImmutable $start_date = null, ?\DateTimeImmutable $end_date = null, string $event = 'all' ): void {
+		$this->_column_headers = array( $this->get_columns(), array(), array() );
+		$rows                  = $this->get_rows();
+		$lower                 = $start_date ? $start_date->format( 'Y-m-d' ) . ' 00:00:00' : null;
+		$upper                 = $end_date ? $end_date->modify( '+1 day' )->format( 'Y-m-d' ) . ' 00:00:00' : null;
 
 		$this->items            = array();
 		$this->grand_total      = 0.0;
 		$this->grand_item_count = 0;
 
 		foreach ( $rows as $row ) {
+			$date = $row['tx_date'] ?? '';
+			$name = $row['form_name'] ?? '';
+			if ( ( null !== $lower && $date < $lower ) || ( null !== $upper && $date >= $upper )
+				|| ( 'none' === $event && '' !== $name )
+				|| ( str_starts_with( $event, 'event:' ) && substr( $event, 6 ) !== $name ) ) {
+				continue;
+			}
 			$items_json    = $row['items'] ?? '[]';
 			$item_count    = $this->get_item_count( $items_json );
 			$items_by_type = $this->get_items_by_type( $items_json );
