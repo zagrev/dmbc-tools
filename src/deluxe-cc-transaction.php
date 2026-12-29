@@ -82,6 +82,7 @@ class DeluxeCcTransaction {
 			total decimal(10,2) NOT NULL,
 			name TEXT NOT NULL,
 			items TEXT NOT NULL,
+			form_name TEXT,
 			PRIMARY KEY  (id),
 			UNIQUE KEY unique_transaction_id (transaction_id)
 		) {$charset_collate};";
@@ -96,6 +97,7 @@ class DeluxeCcTransaction {
 			total decimal(10,2) NOT NULL,
             name TEXT NOT NULL,
             items TEXT NOT NULL,
+			form_name TEXT,
 			PRIMARY KEY  (id),
             UNIQUE KEY unique_transaction_id (transaction_id)
 		) {$charset_collate};";
@@ -128,10 +130,13 @@ class DeluxeCcTransaction {
 		// 5. Send the email to the user.
 
 		$submission_method = $transaction['SubmissionMethod'] ?? '';
-		$is_donation       = is_string( $submission_method )
-			&& ( str_contains( $submission_method, 'Donation' ) || str_contains( $submission_method, 'Portal-Payments' ) );
+		$form_name         = $this->get_online_form_name( $transaction );
+		$is_donation       = null !== $form_name
+			? false !== stripos( $form_name, 'donation' )
+			: is_string( $submission_method )
+				&& ( str_contains( $submission_method, 'Donation' ) || str_contains( $submission_method, 'Portal-Payments' ) );
 
-		$customer_email = $transaction['Customer']['EmailAddress'] ?? '';
+		$customer_email = $this->get_customer_email( $transaction );
 		if ( ! $is_donation || ( is_string( $customer_email ) && '' !== trim( $customer_email ) ) ) {
 			$user              = $this->get_or_create_user( $transaction );
 			$processing_result = __( 'User retrieved or created successfully.', 'dmbc-tools' );
@@ -148,7 +153,9 @@ class DeluxeCcTransaction {
 
 		if ( isset( $transaction['SubmissionMethod'] ) ) {
 			$method = $transaction['SubmissionMethod'];
-			if ( str_contains( $method, 'Spaghetti' ) ) {
+			if ( null !== $form_name && $is_donation ) {
+				$this->handle_donation( $transaction );
+			} elseif ( null !== $form_name || str_contains( $method, 'Spaghetti' ) ) {
 				$this->handle_ticket_purchase( $transaction );
 			} elseif ( str_contains( $method, 'Donation' ) ) {
 				$this->handle_donation( $transaction );
@@ -218,7 +225,7 @@ class DeluxeCcTransaction {
 		$amount         = $transaction['TransactionAmount'];
 		$tx_date        = $transaction['DateTime'];
 		$customer_name  = $transaction['Customer']['Name'] ?? '';
-		$customer_email = $transaction['Customer']['EmailAddress'] ?? '';
+		$customer_email = $this->get_customer_email( $transaction );
 
 		$items = array();
 		foreach ( $transaction['SaleItems'] ?? array() as $ticket ) {
@@ -249,12 +256,13 @@ class DeluxeCcTransaction {
 			'processed_at'   => wp_date( 'Y-m-d H:i:s.v', null, new DateTimeZone( 'UTC' ) ),
 			'items'          => \wp_json_encode( $items ),
 			'total'          => $amount,
+			'form_name'      => $this->get_online_form_name( $transaction ),
 		);
 
 		$result = $wpdb->insert(
 			$wpdb->prefix . $table_name,
 			$data,
-			array( '%s', '%s', '%s', '%s', '%s', '%s', '%f' )
+			array( '%s', '%s', '%s', '%s', '%s', '%s', '%f', '%s' )
 		);
 
 		if ( false === $result ) {
@@ -287,7 +295,7 @@ class DeluxeCcTransaction {
 		$amount         = $transaction['TransactionAmount'] ?? null;
 		$date           = $transaction['DateTime'] ?? null;
 		$customer       = $transaction['Customer'] ?? array();
-		$email          = is_array( $customer ) ? ( $customer['EmailAddress'] ?? '' ) : null;
+		$email          = is_array( $customer ) ? $this->get_customer_email( $transaction ) : null;
 		$parsed_date    = is_string( $date ) ? date_parse( $date ) : array();
 		if ( ! is_string( $transaction_id ) || '' === trim( $transaction_id ) || strlen( $transaction_id ) > 191
 		|| ! is_numeric( $amount ) || ! is_finite( (float) $amount ) || (float) $amount < 0.01 || (float) $amount > 99999999.99
@@ -329,7 +337,7 @@ class DeluxeCcTransaction {
 		if ( ! $customer ) {
 			throw new InvalidArgumentException( 'Malformed request - No customer data.' );
 		}
-		$user_email = $customer['EmailAddress'];
+		$user_email = $this->get_customer_email( $transaction );
 
 		if ( ! $user_email ) {
 			throw new InvalidArgumentException( 'User email is required.' );
@@ -387,6 +395,47 @@ class DeluxeCcTransaction {
 		) as $name => $value ) {
 			\update_field( $name, $value, $user_key );
 		}
+	}
+
+	/**
+	 * Return the form name for a recognized online form submission.
+	 *
+	 * @param array $transaction The decoded transaction.
+	 * @return string|null The form name, or null for other submission methods.
+	 */
+	private function get_online_form_name( array $transaction ): ?string {
+		$method = $transaction['SubmissionMethod'] ?? '';
+		if ( ! is_string( $method ) || ! preg_match( '/^\s*Online\s+Form\s*(?:\(\s*(.*?)\s*\))?\s*$/is', $method, $matches ) ) {
+			return null;
+		}
+
+		$custom_fields = $transaction['CustomFields'] ?? array();
+		$title         = is_array( $custom_fields ) ? $this->get_custom_field( $custom_fields, 'FormTitle' ) : null;
+		$method_name   = trim( $matches[1] ?? '' );
+		if ( preg_match( '/^Form\s+name\s*:\s*(.*)$/is', $method_name, $name_match ) ) {
+			$method_name = trim( $name_match[1] );
+		}
+		$name = is_string( $title ) && '' !== trim( $title ) ? trim( $title ) : $method_name;
+		return '' !== $name ? $name : null;
+	}
+
+	/**
+	 * Select the customer email, falling back to the form's Email custom field.
+	 *
+	 * @param array $transaction The decoded transaction.
+	 * @return mixed The selected email, or an empty string when unavailable.
+	 */
+	private function get_customer_email( array $transaction ): mixed {
+		$email = $transaction['Customer']['EmailAddress'] ?? '';
+		if ( '' !== $email && ( ! is_string( $email ) || '' !== trim( $email ) ) ) {
+			return $email;
+		}
+
+		$custom_fields = $transaction['CustomFields'] ?? array();
+		if ( ! is_array( $custom_fields ) ) {
+			return $email;
+		}
+		return $this->get_custom_field( $custom_fields, 'Email' ) ?? $email;
 	}
 
 	/**

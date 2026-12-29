@@ -52,6 +52,7 @@ class TicketTable extends \WP_List_Table {
 	public function get_columns(): array {
 		return array(
 			'tx_date'        => __( 'Date', 'dmbc-tools' ),
+			'form_name'      => __( 'Event', 'dmbc-tools' ),
 			'name'           => __( 'Customer Name', 'dmbc-tools' ),
 			'email'          => __( 'Email', 'dmbc-tools' ),
 			'item_count'     => __( 'Items', 'dmbc-tools' ),
@@ -95,6 +96,7 @@ class TicketTable extends \WP_List_Table {
 
 			$this->items[] = array(
 				'transaction_id' => $row['transaction_id'] ?? '',
+				'form_name'      => $row['form_name'] ?? '',
 				'name'           => $row['name'] ?? '',
 				'email'          => $row['email'] ?? '',
 				'item_count'     => $item_count,
@@ -123,6 +125,8 @@ class TicketTable extends \WP_List_Table {
 		switch ( $column_name ) {
 			case 'transaction_id':
 				return esc_html( (string) ( $item['transaction_id'] ?? '' ) );
+			case 'form_name':
+				return esc_html( (string) ( $item['form_name'] ?? '' ) );
 			case 'name':
 				return esc_html( (string) ( $item['name'] ?? '' ) );
 			case 'email':

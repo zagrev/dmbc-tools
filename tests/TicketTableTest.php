@@ -13,6 +13,7 @@ final class TicketTableTest extends DmbcUnitTestBase {
 		$this->assertSame(
 			array(
 				'tx_date'        => 'Date',
+				'form_name'      => 'Event',
 				'name'           => 'Customer Name',
 				'email'          => 'Email',
 				'item_count'     => 'Items',
@@ -25,6 +26,7 @@ final class TicketTableTest extends DmbcUnitTestBase {
 
 		$row = array(
 			'transaction_id' => 'tx-200',
+			'form_name'      => 'Dinner & <Concert>',
 			'name'           => 'Buyer Name',
 			'email'          => 'buyer@example.com',
 			'item_count'     => 4,
@@ -34,6 +36,8 @@ final class TicketTableTest extends DmbcUnitTestBase {
 		);
 
 		$this->assertSame( 'tx-200', $table->column_default( $row, 'transaction_id' ) );
+		$this->assertSame( 'Dinner &amp; &lt;Concert&gt;', $table->column_default( $row, 'form_name' ) );
+		$this->assertSame( '', $table->column_default( array(), 'form_name' ) );
 		$this->assertSame( 'Buyer Name', $table->column_default( $row, 'name' ) );
 		$this->assertSame( 'buyer@example.com', $table->column_default( $row, 'email' ) );
 		$this->assertSame( '4', $table->column_default( $row, 'item_count' ) );
@@ -47,6 +51,7 @@ final class TicketTableTest extends DmbcUnitTestBase {
 		$GLOBALS['dmbc_test_state']['wpdb_results'] = array(
 			array(
 				'transaction_id' => 'tx-300',
+				'form_name'      => 'Installation Dinner',
 				'name'           => 'First Buyer',
 				'email'          => 'first@example.com',
 				'items'          => wp_json_encode(
@@ -79,6 +84,8 @@ final class TicketTableTest extends DmbcUnitTestBase {
 		$table->prepare_items();
 
 		$this->assertCount( 2, $table->get_items() );
+		$this->assertSame( 'Installation Dinner', $table->get_items()[0]['form_name'] );
+		$this->assertSame( '', $table->get_items()[1]['form_name'] );
 		$this->assertSame( 6, $table->get_grand_item_count() );
 		$this->assertSame( 106.0, $table->get_grand_total() );
 		$this->assertSame( 'Adult: 3, Student: 3', $table->get_items()[0]['items_by_type'] );
