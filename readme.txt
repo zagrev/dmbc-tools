@@ -90,6 +90,8 @@ Approved Deluxe notifications whose SubmissionMethod contains "Donation" are rec
 
 For ticket purchases and donations, Customer.EmailAddress takes precedence; when it is empty, the Email custom field supplies the user, transaction, and confirmation email address.
 
+Online form submissions store the form name from the FormTitle custom field, or from SubmissionMethod when FormTitle is empty. Form names containing "donation" (case-insensitive) are recorded as donations; other online forms are recorded as ticket purchases. Existing non-form submission methods retain their previous routing.
+
 Administrators can view Donations at wp-admin/admin.php?page=dmbc-donations. The page shows date, donor name, email, amount, transaction ID, donation count, and total amount. Records are private to users with manage_options; no public donation listing is added.
 
 The Donations page defaults to the last 30 calendar days, including today according to the WordPress site date. Choose Last 90 days or Custom date range and apply the filter. Custom start and end dates are inclusive and filter the stored transaction date (tx_date), not the processing date. The displayed count and total cover only donations within the selected range.

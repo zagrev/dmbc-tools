@@ -51,6 +51,8 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'total decimal(10,2) NOT NULL', $donation_schema );
 		$this->assertStringContainsString( 'items TEXT NOT NULL', $donation_schema );
 		$this->assertStringContainsString( 'UNIQUE KEY unique_transaction_id (transaction_id)', $donation_schema );
+		$this->assertStringContainsString( 'form_name TEXT', $donation_schema );
+		$this->assertStringContainsString( 'form_name TEXT', $schemas[2] );
 	}
 
 	/**
@@ -67,6 +69,8 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 		$this->assertContains( 'wp_' . DeluxeCcTransaction::NOTIFICATION_TABLE_NAME, $tables );
 		$this->assertContains( 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME, $tables );
 		$this->assertCount( 1, $GLOBALS['dmbc_test_state']['users'] );
+		$tickets = array_values( array_filter( $inserts, static fn( $insert ) => 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME === $insert['table'] ) );
+		$this->assertNull( $tickets[0]['data']['form_name'] );
 	}
 
 	public function test_ticket_uses_custom_email_for_user_record_and_confirmation(): void {
@@ -127,7 +131,7 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 		( new DeluxeCcTransaction() )->handle_donation( $payload );
 	}
 
-	public function test_custom_email_does_not_change_submission_method_routing(): void {
+	public function test_online_form_ticket_uses_custom_email_and_records_form_name(): void {
 		$payload                              = $this->make_valid_transaction();
 		$payload['SubmissionMethod']          = 'Online Form (Form name: Installation Dinner 2027)';
 		$payload['Customer']['EmailAddress'] = '';
@@ -135,13 +139,57 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 
 		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
 
-		$this->assertSame( 422, $response->get_status() );
+		$this->assertSame( 204, $response->get_status() );
 		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['users'][0]->user_email );
-		$transactions = array_filter(
+		$tickets = array_values( array_filter(
 			$this->get_wpdb_inserts(),
-			static fn( $insert ) => in_array( $insert['table'], array( 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME, 'wp_' . DeluxeCcTransaction::DONATION_TABLE_NAME ), true )
-		);
-		$this->assertSame( array(), $transactions );
+			static fn( $insert ) => 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME === $insert['table']
+		) );
+		$this->assertCount( 1, $tickets );
+		$this->assertSame( 'Installation Dinner 2027', $tickets[0]['data']['form_name'] );
+		$this->assertSame( 'custom@example.com', $tickets[0]['data']['email'] );
+	}
+
+	public function test_online_donation_form_uses_form_title_and_does_not_require_email(): void {
+		$payload                     = $this->make_valid_transaction();
+		$payload['SubmissionMethod'] = 'Online Form (Form name: Generic Form)';
+		$payload['CustomFields']     = array( array( 'Name' => 'FormTitle', 'Value' => 'Annual donations (2027)' ) );
+		unset( $payload['Customer']['EmailAddress'] );
+
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 204, $response->get_status() );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['users'] );
+		$donations = array_values( array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::DONATION_TABLE_NAME === $insert['table'] ) );
+		$this->assertCount( 1, $donations );
+		$this->assertSame( 'Annual donations (2027)', $donations[0]['data']['form_name'] );
+	}
+
+	public function test_online_form_named_spaghetti_donation_routes_to_donations(): void {
+		$payload                     = $this->make_valid_transaction();
+		$payload['SubmissionMethod'] = 'online form (Spaghetti DONATION)';
+
+		( new DeluxeCcTransaction() )->handle_new_transaction( $payload );
+
+		$donations = array_values( array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::DONATION_TABLE_NAME === $insert['table'] ) );
+		$this->assertCount( 1, $donations );
+		$this->assertSame( 'Spaghetti DONATION', $donations[0]['data']['form_name'] );
+	}
+
+	public function test_unsupported_submission_method_remains_rejected(): void {
+		$payload                     = $this->make_valid_transaction();
+		$payload['SubmissionMethod'] = 'Other payment';
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 422, $response->get_status() );
+	}
+
+	public function test_online_form_without_a_name_is_rejected(): void {
+		$payload                     = $this->make_valid_transaction();
+		$payload['SubmissionMethod'] = 'Online Form (Form name: )';
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 422, $response->get_status() );
 	}
 
 	/**

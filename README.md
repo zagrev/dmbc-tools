@@ -98,6 +98,12 @@ This includes creating an account for the purchaser as a Subscriber, including t
 The customer email comes from `Customer.EmailAddress`, or from the `Email` custom field when that address is empty.
 Then the website creates an email receipt for the buyer based on the selected template.
 
+For online form submissions, the form name is taken from the `FormTitle` custom
+field when present, otherwise from `SubmissionMethod`. A form name containing
+`donation` (case-insensitive) is recorded as a donation; other online forms are
+recorded as ticket purchases. The form name is stored with the transaction.
+Existing non-form submission methods retain their previous routing.
+
 This template can easily be customized using the post editor built-in to Wordpress.
 The template supports {{CustomerName}}, {{PurchaseAmount}}, {{PurchaseDate}}, and {{ItemList}}{{ItemName}} / {{ItemQuantity}} / {{ItemPrice}}{{/ItemList}}.
 
