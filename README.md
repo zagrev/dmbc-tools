@@ -95,6 +95,7 @@ The website integrates with the Deluxe Payment system to record and process tick
 When a user buys tickets using the Deluxe online form, a message is sent to the web server detailing the transaction information.
 The website processes the transaction notification, recording the information into the database.
 This includes creating an account for the purchaser as a Subscriber, including their email and address, so that we can contact them with news about performances and the annual show.
+The customer email comes from `Customer.EmailAddress`, or from the `Email` custom field when that address is empty.
 Then the website creates an email receipt for the buyer based on the selected template.
 
 This template can easily be customized using the post editor built-in to Wordpress.

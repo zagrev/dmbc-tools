@@ -69,6 +69,81 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 		$this->assertCount( 1, $GLOBALS['dmbc_test_state']['users'] );
 	}
 
+	public function test_ticket_uses_custom_email_for_user_record_and_confirmation(): void {
+		$payload                              = $this->make_valid_transaction();
+		$payload['Customer']['EmailAddress'] = '';
+		$payload['CustomFields']            = array( array( 'Name' => 'Email', 'Value' => 'custom@example.com' ) );
+		$template                           = new WP_Post( 50 );
+		$template->post_title               = 'Ticket Purchase Confirmation Email';
+		$template->post_content             = 'Thank you {{CustomerName}}';
+		$GLOBALS['dmbc_test_state']['posts'][50] = $template;
+
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 204, $response->get_status() );
+		$this->assertCount( 1, $GLOBALS['dmbc_test_state']['users'] );
+		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['users'][0]->user_email );
+		$tickets = array_values( array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME === $insert['table'] ) );
+		$this->assertCount( 1, $tickets );
+		$this->assertSame( 'custom@example.com', $tickets[0]['data']['email'] );
+		$this->assertCount( 1, $GLOBALS['dmbc_test_state']['mail_calls'] );
+		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['mail_calls'][0]['recipients'] );
+	}
+
+	public function test_customer_email_takes_precedence_over_custom_email(): void {
+		$payload                 = $this->make_valid_transaction();
+		$payload['CustomFields'] = array( array( 'Name' => 'Email', 'Value' => 'custom@example.com' ) );
+		( new DeluxeCcTransaction() )->handle_new_transaction( $payload );
+
+		$this->assertSame( 'customer@example.com', $GLOBALS['dmbc_test_state']['users'][0]->user_email );
+		$tickets = array_values( array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME === $insert['table'] ) );
+		$this->assertSame( 'customer@example.com', $tickets[0]['data']['email'] );
+	}
+
+	public function test_donation_uses_custom_email_when_customer_email_is_absent(): void {
+		$payload                     = $this->make_valid_transaction();
+		$payload['SubmissionMethod'] = 'Donation';
+		unset( $payload['Customer']['EmailAddress'] );
+		$payload['CustomFields'] = array( array( 'Name' => 'Email', 'Value' => 'custom@example.com' ) );
+		$template               = new WP_Post( 50 );
+		$template->post_title   = 'Donation Confirmation Email';
+		$template->post_content = 'Thank you {{CustomerName}}';
+		$GLOBALS['dmbc_test_state']['posts'][50] = $template;
+
+		( new DeluxeCcTransaction() )->handle_new_transaction( $payload );
+
+		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['users'][0]->user_email );
+		$donations = array_values( array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::DONATION_TABLE_NAME === $insert['table'] ) );
+		$this->assertSame( 'custom@example.com', $donations[0]['data']['email'] );
+		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['mail_calls'][0]['recipients'] );
+	}
+
+	public function test_invalid_custom_email_is_rejected_for_donations(): void {
+		$payload                              = $this->make_valid_transaction();
+		$payload['Customer']['EmailAddress'] = '';
+		$payload['CustomFields']            = array( array( 'Name' => 'Email', 'Value' => 'invalid' ) );
+
+		$this->expectException( \DmbcTools\TransactionException::class );
+		( new DeluxeCcTransaction() )->handle_donation( $payload );
+	}
+
+	public function test_custom_email_does_not_change_submission_method_routing(): void {
+		$payload                              = $this->make_valid_transaction();
+		$payload['SubmissionMethod']          = 'Online Form (Form name: Installation Dinner 2027)';
+		$payload['Customer']['EmailAddress'] = '';
+		$payload['CustomFields']            = array( array( 'Name' => 'Email', 'Value' => 'custom@example.com' ) );
+
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 422, $response->get_status() );
+		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['users'][0]->user_email );
+		$transactions = array_filter(
+			$this->get_wpdb_inserts(),
+			static fn( $insert ) => in_array( $insert['table'], array( 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME, 'wp_' . DeluxeCcTransaction::DONATION_TABLE_NAME ), true )
+		);
+		$this->assertSame( array(), $transactions );
+	}
+
 	/**
 	 * Method handle_deluxe_cc_notification() forwards the request's JSON body to handle_new_transaction().
 	 *

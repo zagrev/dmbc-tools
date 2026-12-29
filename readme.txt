@@ -88,6 +88,8 @@ Under Settings > DMBC Tools > DMBC Tools notifications, administrators can selec
 
 Approved Deluxe notifications whose SubmissionMethod contains "Donation" are recorded in the prefixed dmbc_donation table. A donor account is created or retrieved when the donation includes an email address; donations without an email are still recorded without creating a user. Transaction IDs are unique; repeated notifications do not send another confirmation. Ticket purchases continue to create or retrieve a user and assign the donor role as before.
 
+For ticket purchases and donations, Customer.EmailAddress takes precedence; when it is empty, the Email custom field supplies the user, transaction, and confirmation email address.
+
 Administrators can view Donations at wp-admin/admin.php?page=dmbc-donations. The page shows date, donor name, email, amount, transaction ID, donation count, and total amount. Records are private to users with manage_options; no public donation listing is added.
 
 The Donations page defaults to the last 30 calendar days, including today according to the WordPress site date. Choose Last 90 days or Custom date range and apply the filter. Custom start and end dates are inclusive and filter the stored transaction date (tx_date), not the processing date. The displayed count and total cover only donations within the selected range.
