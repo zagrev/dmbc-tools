@@ -107,7 +107,8 @@ Existing non-form submission methods retain their previous routing.
 This template can easily be customized using the post editor built-in to Wordpress.
 The template supports {{CustomerName}}, {{PurchaseAmount}}, {{PurchaseDate}}, and {{ItemList}}{{ItemName}} / {{ItemQuantity}} / {{ItemPrice}}{{/ItemList}}.
 
-The ticket sales can be reviewed on the Ticket Sales page.
+The ticket sales can be reviewed on the Ticket Sales page, where the Event
+column shows the online form name when available.
 
 ### Donations
 
