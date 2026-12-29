@@ -222,10 +222,15 @@ class DeluxeCcTransaction {
 
 		// Record the ticket purchase (types of tickets, counts, update total?).
 		$transaction_id = $transaction[ self::FIELD_TX_ID ];
-		$amount         = $transaction['TransactionAmount'];
+		$amount         = $transaction['TransactionAmount'] ?? null;
 		$tx_date        = $transaction['DateTime'];
 		$customer_name  = $transaction['Customer']['Name'] ?? '';
 		$customer_email = $this->get_customer_email( $transaction );
+
+		if ( ! is_numeric( $amount ) || ! is_finite( (float) $amount ) ) {
+			throw new TransactionException( 'Invalid transaction amount.' );
+		}
+		$amount = (float) $amount;
 
 		$items = array();
 		foreach ( $transaction['SaleItems'] ?? array() as $ticket ) {

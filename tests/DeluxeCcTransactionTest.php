@@ -103,6 +103,56 @@ final class DeluxeCcTransactionTest extends DmbcUnitTestBase {
 		$this->assertSame( 'custom@example.com', $GLOBALS['dmbc_test_state']['mail_calls'][0]['recipients'] );
 	}
 
+	public function test_ticket_notification_formats_string_amount_in_confirmation(): void {
+		$payload                      = $this->make_valid_transaction();
+		$payload['SubmissionMethod']  = 'Online Form (Form name: Dinner)';
+		$payload['TransactionAmount'] = '25.00';
+		$payload['SaleItems'][0]['Total'] = '25.00';
+		$template                     = new WP_Post( 50 );
+		$template->post_title         = 'Ticket Purchase Confirmation Email';
+		$template->post_content       = 'Total: {{PurchaseAmount}}';
+		$GLOBALS['dmbc_test_state']['posts'][50] = $template;
+
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 204, $response->get_status() );
+		$tickets = array_values( array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME === $insert['table'] ) );
+		$this->assertCount( 1, $tickets );
+		$this->assertSame( 25.0, $tickets[0]['data']['total'] );
+		$this->assertCount( 1, $GLOBALS['dmbc_test_state']['mail_calls'] );
+		$this->assertStringContainsString( 'Total: 25.00', $GLOBALS['dmbc_test_state']['mail_calls'][0]['message'] );
+	}
+
+	public static function invalid_ticket_amounts(): array {
+		return array(
+			array( 'invalid' ),
+			array( null ),
+			array( '1e9999' ),
+		);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'invalid_ticket_amounts' )]
+	public function test_ticket_invalid_amount_is_rejected_before_ticket_is_recorded( mixed $amount ): void {
+		$payload                      = $this->make_valid_transaction();
+		$payload['TransactionAmount'] = $amount;
+
+		$response = ( new DeluxeCcTransaction() )->handle_deluxe_cc_notification( new WP_REST_Request( $payload, wp_json_encode( $payload ) ) );
+
+		$this->assertSame( 422, $response->get_status() );
+		$tickets = array_filter( $this->get_wpdb_inserts(), static fn( $insert ) => 'wp_' . DeluxeCcTransaction::TICKET_TABLE_NAME === $insert['table'] );
+		$this->assertSame( array(), $tickets );
+		$this->assertSame( array(), $GLOBALS['dmbc_test_state']['mail_calls'] );
+	}
+
+	public function test_zero_cost_ticket_amount_remains_supported(): void {
+		$payload                      = $this->make_valid_transaction();
+		$payload['TransactionAmount'] = '0.00';
+
+		$data = ( new DeluxeCcTransaction() )->log_ticket_purchase( $payload );
+
+		$this->assertSame( 0.0, $data['total'] );
+	}
+
 	public function test_customer_email_takes_precedence_over_custom_email(): void {
 		$payload                 = $this->make_valid_transaction();
 		$payload['CustomFields'] = array( array( 'Name' => 'Email', 'Value' => 'custom@example.com' ) );
