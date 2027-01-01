@@ -19,7 +19,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
 $custom_date_hidden = 'custom' !== $range ? ' hidden' : '';
 ?>
 <div class="wrap">
-	<div class="dmbc-ticket-print-actions">
+	<div class="dmbc-ticket-print-actions dmbc-filter-actions">
 		<button type="button" class="button button-primary" onclick="window.print();">
 			<?php esc_html_e( 'Print tickets', 'dmbc-tools' ); ?>
 		</button>

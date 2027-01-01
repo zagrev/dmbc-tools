@@ -18,7 +18,7 @@ $custom_date_hidden = 'custom' !== $range ? ' hidden' : '';
 ?>
 <div class="wrap">
 	<h1><?php esc_html_e( 'Donations', 'dmbc-tools' ); ?></h1>
-	<div class="dmbc-donation-actions">
+	<div class="dmbc-donation-actions dmbc-filter-actions">
 	<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 		<input type="hidden" name="page" value="dmbc-donations">
 		<?php wp_nonce_field( 'dmbc_filter_donations', 'dmbc_donation_filter_nonce', false ); ?>
