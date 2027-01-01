@@ -28,6 +28,9 @@ final class DonationViewTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'donation-1', $html );
 		$this->assertSame( array( 'wp_dmbc_donation', '2026-08-04 00:00:00', '2026-09-03 00:00:00' ), $GLOBALS['dmbc_test_state']['wpdb_prepare'][0]['args'] );
 		$this->assertStringContainsString( 'value="30" selected="selected"', $html );
+		$this->assertStringContainsString( 'for="donation-start" data-donation-custom-date hidden', $html );
+		$this->assertStringContainsString( 'for="donation-end" data-donation-custom-date hidden', $html );
+		$this->assertSame( 4, substr_count( $html, 'data-donation-custom-date hidden' ) );
 		$this->assertStringContainsString( 'tx_date >= %s AND tx_date < %s', $GLOBALS['dmbc_test_state']['wpdb_prepare'][0]['query'] );
 	}
 
@@ -78,6 +81,7 @@ final class DonationViewTest extends DmbcUnitTestBase {
 		$this->assertSame( array( 'wp_dmbc_donation', $lower, $upper ), $GLOBALS['dmbc_test_state']['wpdb_prepare'][0]['args'] );
 		$this->assertStringContainsString( 'value="' . $range . '" selected="selected"', $html );
 		$this->assertStringContainsString( 'value="' . substr( $lower, 0, 10 ) . '"', $html );
+		$this->assertSame( 'custom' === $range ? 0 : 4, substr_count( $html, 'data-donation-custom-date hidden' ) );
 	}
 
 	public static function invalid_ranges(): array {

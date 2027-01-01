@@ -42,6 +42,11 @@ final class TicketViewTest extends DmbcUnitTestBase {
 		$this->assertStringContainsString( 'Test Buyer', $html );
 		$this->assertStringContainsString( 'Adult: 2, Student: 1', $html );
 		$this->assertStringContainsString( 'value="30" selected="selected"', $html );
+		$this->assertStringContainsString( 'for="ticket-start" data-ticket-custom-date hidden', $html );
+		$this->assertStringContainsString( 'for="ticket-end" data-ticket-custom-date hidden', $html );
+		$this->assertSame( 4, substr_count( $html, 'data-ticket-custom-date hidden' ) );
+		$this->assertStringContainsString( 'id="ticket-start" name="ticket_start"', $html );
+		$this->assertStringContainsString( 'id="ticket-end" name="ticket_end"', $html );
 		$this->assertStringContainsString( '2026-08-04 - 2026-09-02', $html );
 	}
 
@@ -62,6 +67,9 @@ final class TicketViewTest extends DmbcUnitTestBase {
 		( new TicketView() )->render_ticket_table_page();
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'value="custom" selected="selected"', $html );
+		$this->assertStringContainsString( 'for="ticket-start" data-ticket-custom-date>', $html );
+		$this->assertStringContainsString( 'for="ticket-end" data-ticket-custom-date>', $html );
+		$this->assertSame( 0, substr_count( $html, 'data-ticket-custom-date hidden' ) );
 		$this->assertStringContainsString( 'value="event:Dinner &amp; &lt;Concert&gt;" selected="selected"', $html );
 		$this->assertStringContainsString( '$25.00', $html );
 		$this->assertStringNotContainsString( '$325.00', $html );
